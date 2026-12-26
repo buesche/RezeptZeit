@@ -46,12 +46,14 @@ function cleanText(raw) {
 
 function summarizeStepTitle(text, fallbackIndex) {
   const cleaned = cleanText(text);
-  // Use heading before colon or first short sentence
+  // Use heading before colon or first short sentence (avoid breaking on "Min.", "Std.", "ca.")
   const colonIdx = cleaned.indexOf(":");
   if (colonIdx > 2 && colonIdx <= 48) {
     return cleaned.slice(0, colonIdx).trim();
   }
-  const firstSentence = cleaned.split(/[.!?]/)[0].trim();
+  const firstSentence = cleaned
+    .split(/(?<!\b(?:Min|Std|ca|z\.B|bzw|Nr|Dr|evtl|ggf|max|min|inkl|usw|u\.a))\.\s+/i)[0]
+    .trim();
   if (firstSentence.length <= 54) return firstSentence || `Schritt ${fallbackIndex}`;
   return firstSentence.slice(0, 51).trimEnd() + "…";
 }
@@ -124,6 +126,18 @@ export function parseJsonLd(jsonLdBlocks, url = "") {
   let seq = 1;
 
   for (const item of rawSteps) {
+    // Skip tip/note sections and pure explanatory prose lines in recipe JSON-LD
+    if (/^(tipp|tipps|wichtig|hinweis|notiz|info|merke|bemerkung|faq|fragen|anmerkungen)\b/i.test(item.section)) {
+      continue;
+    }
+    if (/^(tipp|wichtig|hinweis|notiz|merke|info)\s*[:\-!]?$/i.test(item.text)) {
+      continue;
+    }
+    if (/^(während dieser zeit|die genaue dauer hängt|da der teig einen hohen|erst danach anschneiden)/i.test(item.text)) {
+      continue;
+    }
+    if (item.text.length <= 8) continue;
+
     const foldSteps = expandFoldPattern(item.text);
     if (foldSteps && foldSteps.length > 0) {
       for (const fs of foldSteps) {
@@ -133,16 +147,26 @@ export function parseJsonLd(jsonLdBlocks, url = "") {
     }
 
     const duration = extractPrimaryDuration(item.text);
+    // Skip pure untimed notes/headings (e.g. "Tipp", "Backofen vorheizen" tip without time is kept only if actionable)
+    if (!duration && !/(mischen|vermischen|verrühren|kneten|dehnen|falten|formen|vorformen|wirken|teilen|einschneiden|vorheizen|schieben|backen|ruhen|gehen|kühlschrank|mix|knead|fold|shape|score|bake)/i.test(item.text)) {
+      continue;
+    }
+
     // Do not pass section name into verb classification — headings like "Teig zubereiten"
     // would otherwise poison resting/fermentation steps underneath them.
     let type = classifyStepType(`${item.name} ${item.text}`);
-    const defaultMin = type === "active" ? 5 : type === "bake" ? 25 : 30;
+    const defaultMin = type === "active" ? 3 : type === "bake" ? 25 : 30;
     const minDuration = duration ? duration.min : defaultMin;
     const maxDuration = duration ? duration.max : defaultMin;
 
     // Extra safety guardrail against long durations mislabeled as active hands-on work
     if (type === "active" && maxDuration >= 60) {
       type = /(kühlschrank|kalt|kühl)/i.test(`${item.name} ${item.text}`) ? "fridge" : "rest";
+    }
+
+    // Short bake tip like "Dampf nach 5 Min. ablassen" is NOT a separate 5-min bake/oven step
+    if (type === "bake" && !duration) {
+      type = "active";
     }
     const title = item.name && item.name.length <= 54
       ? item.name

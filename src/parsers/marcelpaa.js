@@ -44,14 +44,14 @@ export function parseMarcelPaa(snapshot) {
     const items = Array.isArray(sec.items) ? sec.items.map(clean).filter((i) => i.length > 8) : [];
     if (items.length === 0) continue;
 
-    // Skip unrelated blog sections like comments, FAQ, nutrition, equipment links
-    if (/kommentar|bewertung|ähnliche|newsletter|zubehör|fragen|empfehlung|zutaten/i.test(heading)) {
+    // Skip unrelated blog sections like comments, FAQ, nutrition, equipment links, storage
+    if (/kommentar|bewertung|ähnliche|newsletter|zubehör|fragen|empfehlung|zutaten|haltbarkeit|aufbewahrung|lagerung|tipp|produkt|über\s+mich|fazit/i.test(heading)) {
       continue;
     }
 
     for (const rawText of items) {
-      // Skip boilerplate promo lines
-      if (/^(drucken|teilen|merkzettel|video|hier geht|folge uns|tipp:|werbung)/i.test(rawText)) {
+      // Skip boilerplate promo or storage lines
+      if (/^(drucken|teilen|merkzettel|video|hier geht|folge uns|tipp:|werbung|aufbewahr|haltbar)/i.test(rawText)) {
         continue;
       }
 
@@ -129,20 +129,17 @@ export function parseMarcelPaa(snapshot) {
     }
   }
 
-  // 2. Also try JSON-LD; compare quality (prefer whichever yields more steps with explicit durations)
+  // 2. Always prefer structured JSON-LD Recipe data when present (avoids scraping blog prose/tips)
   const jsonLdResult = parseJsonLd(snapshot.jsonLd || [], url);
-
-  const countTimed = (arr) => arr.filter((s) => s.minDuration > 0).length;
-  if (jsonLdResult && jsonLdResult.steps.length >= 3) {
-    if (domSteps.length === 0 || jsonLdResult.steps.length >= domSteps.length) {
-      return {
-        ...jsonLdResult,
-        source: "marcelpaa.com",
-        parser: "Marcel Paa (JSON-LD)"
-      };
-    }
+  if (jsonLdResult && jsonLdResult.steps.length >= 2) {
+    return {
+      ...jsonLdResult,
+      source: "marcelpaa.com",
+      parser: "Marcel Paa (JSON-LD)"
+    };
   }
 
+  const countTimed = (arr) => arr.filter((s) => s.minDuration > 0).length;
   if (domSteps.length > 0 && countTimed(domSteps) > 0) {
     return {
       title: clean(snapshot.title || "Marcel Paa Rezept").replace(/\s*[-|–]\s*Marcel Paa.*$/i, ""),

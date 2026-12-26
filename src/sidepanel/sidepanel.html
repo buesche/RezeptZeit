@@ -46,10 +46,10 @@
 
     <!-- Main Planner -->
     <main id="planner-view" class="hidden">
-      <!-- Recipe Title -->
+      <!-- Recipe Title (read-only, no text-editing overkill) -->
       <div class="recipe-head">
         <div class="recipe-title-wrap">
-          <input id="recipe-title-input" class="recipe-title-input" type="text" aria-label="Rezeptname" />
+          <h2 id="recipe-title-text" class="recipe-title-text">–</h2>
           <span id="parser-badge-text" class="meta-source">marcelpaa.com</span>
         </div>
         <button id="btn-save-recipe" class="icon-btn btn-save" title="Speichern" aria-label="Speichern">

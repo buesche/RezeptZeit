@@ -135,12 +135,11 @@ export function parseBrooot(snapshot) {
   if (!/brooot\.de/i.test(url)) return null;
 
   const sections = Array.isArray(snapshot.sections) ? snapshot.sections : [];
-  const domSteps = buildStepsFromSections(sections);
   const jsonLd = parseJsonLd(snapshot.jsonLd || [], url);
 
-  // Also expand any fold-range patterns inside JSON-LD steps
-  let expandedJsonLd = [];
-  if (jsonLd && jsonLd.steps.length > 0) {
+  // Always prefer structured JSON-LD Recipe data when present
+  if (jsonLd && jsonLd.steps.length >= 2) {
+    const expandedJsonLd = [];
     let seq = 1;
     for (const s of jsonLd.steps) {
       const folds = expandBroootFold(s.note || s.title);
@@ -150,20 +149,25 @@ export function parseBrooot(snapshot) {
         expandedJsonLd.push({ ...s, id: `br-${seq++}` });
       }
     }
+    const rawTitle = clean(jsonLd.title || snapshot.title || "brooot.de Rezept");
+    return {
+      title: rawTitle.replace(/\s*[-|–]\s*brooot(?:\.de)?.*$/i, ""),
+      source: "brooot.de",
+      parser: "brooot.de (JSON-LD)",
+      url,
+      steps: expandedJsonLd
+    };
   }
 
-  const useJsonLd = expandedJsonLd.length >= domSteps.length && expandedJsonLd.length > 0;
-  const bestSteps = useJsonLd ? expandedJsonLd : domSteps;
-  if (bestSteps.length === 0) return null;
+  const domSteps = buildStepsFromSections(sections);
+  if (domSteps.length === 0) return null;
 
   const rawTitle = clean(jsonLd?.title || snapshot.title || "brooot.de Rezept");
-  const title = rawTitle.replace(/\s*[-|–]\s*brooot(?:\.de)?.*$/i, "");
-
   return {
-    title,
+    title: rawTitle.replace(/\s*[-|–]\s*brooot(?:\.de)?.*$/i, ""),
     source: "brooot.de",
-    parser: useJsonLd ? "brooot.de (JSON-LD)" : "brooot.de",
+    parser: "brooot.de",
     url,
-    steps: bestSteps
+    steps: domSteps
   };
 }

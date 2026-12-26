@@ -75,21 +75,35 @@ function splitCompoundPhases(text, heading) {
   });
 }
 
+function isNoiseLine(text) {
+  // Ingredient lines (e.g. "500 g Weizen-Weissmehl", "12 g Salz", "1 TL Zucker")
+  if (/^\d+(?:[.,]\d+)?\s*(?:–|-|bis)?\s*\d*\s*(?:g|kg|ml|dl|l|cl|EL|TL|Prise|Stk\.?|Stück|Zehe|Zehen|Bund)\b/i.test(text)) {
+    return true;
+  }
+  // Metadata labels, breadcrumbs, shop items, cookie banner
+  if (/^(menge|aktive zubereitungszeit|zeit total|ofentemperatur|betriebsart|position|backform|privatsphäre|historie der privatsphäre|einwilligung|drucken|teilen|rezept\s+bewerten|video|werbung|folge\s+mir|brotmesser|käsemesser)/i.test(text)) {
+    return true;
+  }
+  if (/•/.test(text) && text.length < 70) return true;
+  if (/(ofentemperatur und backdauer können je nach|die zubereitungsdauer für etwaige teilrezepte|privatsphäre-einstellungen|einwilligungen widerrufen)/i.test(text)) {
+    return true;
+  }
+  return false;
+}
+
 function buildStepsFromSections(sections) {
   const steps = [];
   let seq = 1;
 
   for (const sec of sections) {
     const heading = clean(sec.heading);
-    if (/kommentar|bewertung|zutaten|newsletter|fragen|ähnliche|drucken|merkliste/i.test(heading)) {
+    if (/kommentar|bewertung|zutaten|newsletter|fragen|ähnliche|drucken|merkliste|aufbewahrung|haltbarkeit|lagerung|tipp|nährwert|über\s+mich|zubehör|produkte|privatsphäre/i.test(heading)) {
       continue;
     }
 
     const items = Array.isArray(sec.items) ? sec.items.map(clean).filter((i) => i.length > 8) : [];
     for (const text of items) {
-      if (/^(drucken|teilen|rezept\s+bewerten|video|werbung|folge\s+mir)/i.test(text)) {
-        continue;
-      }
+      if (isNoiseLine(text)) continue;
 
       const fold = expandFoldPattern(text);
       if (fold && fold.length > 0) {
@@ -107,12 +121,14 @@ function buildStepsFromSections(sections) {
         continue;
       }
 
-      const allDurs = extractDurations(text);
-      const dur = allDurs.length > 0
-        ? allDurs.reduce((best, cur) => (cur.max > best.max ? cur : best), allDurs[0])
-        : null;
+      const dur = extractPrimaryDuration(text);
+      // Skip prose/product/link items without any duration or baking verb
+      if (!dur && !/(mischen|vermischen|verrühren|kneten|verkneten|dehnen|falten|formen|wirken|teilen|abstechen|einschneiden|einschiessen|einschießen|besprühen|vorheizen|backen|ruhen|aufgehen|kühlschrank)/i.test(text)) {
+        continue;
+      }
+
       const type = classifyStepType(`${heading} ${text}`);
-      const defaultDur = type === "active" ? 10 : type === "bake" ? 25 : 30;
+      const defaultDur = type === "active" ? 3 : type === "bake" ? 25 : 30;
       const minDuration = dur ? dur.min : defaultDur;
       const maxDuration = dur ? dur.max : defaultDur;
 
@@ -122,6 +138,8 @@ function buildStepsFromSections(sections) {
           ? /kühlschrank|kalt|kühl/i.test(text)
             ? "fridge"
             : "rest"
+          : type === "bake" && !dur
+          ? "active"
           : type;
 
       steps.push({
@@ -148,12 +166,11 @@ export function parseStreusel(snapshot) {
   if (!/streusel\.ch/i.test(url)) return null;
 
   const sections = Array.isArray(snapshot.sections) ? snapshot.sections : [];
-  const domSteps = buildStepsFromSections(sections);
   const jsonLd = parseJsonLd(snapshot.jsonLd || [], url);
 
-  // If JSON-LD exists, re-run compound phase splitting on its instruction texts too
-  let expandedJsonLdSteps = [];
-  if (jsonLd && jsonLd.steps.length > 0) {
+  // Always prefer structured JSON-LD Recipe data when present (avoids blog prose/tips)
+  if (jsonLd && jsonLd.steps.length >= 2) {
+    const expandedJsonLdSteps = [];
     let seq = 1;
     for (const s of jsonLd.steps) {
       const compound = splitCompoundPhases(s.note || s.title, "");
@@ -163,25 +180,25 @@ export function parseStreusel(snapshot) {
         expandedJsonLdSteps.push({ ...s, id: `st-${seq++}` });
       }
     }
+    const rawTitle = clean(jsonLd.title || snapshot.title || "Streusel.ch Rezept");
+    return {
+      title: rawTitle.replace(/\s*[-|–]\s*Streusel(?:\.ch)?.*$/i, ""),
+      source: "streusel.ch",
+      parser: "streusel.ch (JSON-LD)",
+      url,
+      steps: expandedJsonLdSteps
+    };
   }
 
-  const bestSteps =
-    expandedJsonLdSteps.length >= domSteps.length && expandedJsonLdSteps.length > 0
-      ? expandedJsonLdSteps
-      : domSteps;
-
-  if (bestSteps.length === 0) return null;
+  const domSteps = buildStepsFromSections(sections);
+  if (domSteps.length === 0) return null;
 
   const rawTitle = clean(jsonLd?.title || snapshot.title || "Streusel.ch Rezept");
-  const title = rawTitle.replace(/\s*[-|–]\s*Streusel(?:\.ch)?.*$/i, "");
-
   return {
-    title,
+    title: rawTitle.replace(/\s*[-|–]\s*Streusel(?:\.ch)?.*$/i, ""),
     source: "streusel.ch",
-    parser: expandedJsonLdSteps.length >= domSteps.length && expandedJsonLdSteps.length > 0
-      ? "streusel.ch (JSON-LD)"
-      : "streusel.ch",
+    parser: "streusel.ch",
     url,
-    steps: bestSteps
+    steps: domSteps
   };
 }

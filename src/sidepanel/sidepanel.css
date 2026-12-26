@@ -352,21 +352,14 @@ body {
   min-width: 0;
 }
 
-.recipe-title-input {
+.recipe-title-text {
   width: 100%;
-  border: none;
-  background: transparent;
   color: var(--text);
   font-size: 15.5px;
   font-weight: 600;
   letter-spacing: -0.02em;
-  padding: 0;
   margin: 0 0 2px;
-}
-
-.recipe-title-input:focus {
-  outline: none;
-  border-bottom: 1px solid var(--border-strong);
+  line-height: 1.25;
 }
 
 .meta-source {
@@ -939,6 +932,13 @@ body {
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.step-note-full {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
 }
 
 /* Inline Editor */

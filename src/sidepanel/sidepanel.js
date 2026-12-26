@@ -48,7 +48,7 @@ const els = {
   btnEmptySample: document.getElementById("btn-empty-sample"),
   btnEmptyManual: document.getElementById("btn-empty-manual"),
   plannerView: document.getElementById("planner-view"),
-  recipeTitleInput: document.getElementById("recipe-title-input"),
+  recipeTitleText: document.getElementById("recipe-title-text"),
   parserBadgeText: document.getElementById("parser-badge-text"),
   btnSaveRecipe: document.getElementById("btn-save-recipe"),
   modeBackward: document.getElementById("mode-backward"),
@@ -451,15 +451,12 @@ function createStepEditor(step, idx) {
   editor.className = "step-editor";
   editor.addEventListener("click", (e) => e.stopPropagation());
 
-  const titleWrap = document.createElement("div");
-  const titleLbl = document.createElement("label");
-  titleLbl.className = "editor-label";
-  titleLbl.textContent = "Titel";
-  const titleInput = document.createElement("input");
-  titleInput.className = "editor-input";
-  titleInput.type = "text";
-  titleInput.value = step.title;
-  titleWrap.append(titleLbl, titleInput);
+  if (step.note) {
+    const noteText = document.createElement("p");
+    noteText.className = "step-note-full";
+    noteText.textContent = step.note;
+    editor.appendChild(noteText);
+  }
 
   const grid = document.createElement("div");
   grid.className = "editor-grid";
@@ -489,7 +486,7 @@ function createStepEditor(step, idx) {
   const typeWrap = document.createElement("div");
   const typeLbl = document.createElement("label");
   typeLbl.className = "editor-label";
-  typeLbl.textContent = "Kategorie";
+  typeLbl.textContent = "Typ";
   const typeSel = document.createElement("select");
   typeSel.className = "editor-input";
   for (const [val, meta] of Object.entries(TYPE_META)) {
@@ -503,16 +500,6 @@ function createStepEditor(step, idx) {
 
   grid.append(minWrap, maxWrap, typeWrap);
 
-  const noteWrap = document.createElement("div");
-  const noteLbl = document.createElement("label");
-  noteLbl.className = "editor-label";
-  noteLbl.textContent = "Notiz";
-  const noteInput = document.createElement("textarea");
-  noteInput.className = "editor-input";
-  noteInput.rows = 2;
-  noteInput.value = step.note || "";
-  noteWrap.append(noteLbl, noteInput);
-
   const actions = document.createElement("div");
   actions.className = "editor-actions";
 
@@ -524,13 +511,12 @@ function createStepEditor(step, idx) {
   btnApply.append(createIcon("check", { size: 12 }), document.createTextNode("Speichern"));
   btnApply.addEventListener("click", () => {
     const target = state.recipe.steps[idx];
-    target.title = titleInput.value.trim() || target.title;
     const minVal = Math.max(0, Number(minInput.value) || 0);
     const maxVal = Math.max(minVal, Number(maxInput.value) || minVal);
     target.minDuration = minVal;
     target.maxDuration = maxVal;
     target.type = typeSel.value;
-    target.note = noteInput.value.trim();
+    delete target.choice;
     state.expandedStepId = null;
     persistLastState();
     render();
@@ -576,7 +562,7 @@ function createStepEditor(step, idx) {
   });
 
   actions.append(leftBtns, btnDel);
-  editor.append(titleWrap, grid, noteWrap, actions);
+  editor.append(grid, actions);
   return editor;
 }
 
@@ -587,7 +573,7 @@ function render() {
   }
 
   showView("planner");
-  els.recipeTitleInput.value = state.recipe.title || "Rezept";
+  els.recipeTitleText.textContent = state.recipe.title || "Rezept";
   els.parserBadgeText.textContent = state.recipe.parser || state.recipe.source || "Manuell";
   els.sourceLabel.textContent = state.recipe.source || "Zeitplan aktiv";
 
@@ -974,12 +960,6 @@ els.btnGrantOrigin.addEventListener("click", async () => {
   } else {
     showToast("Zugriff nicht erlaubt.");
   }
-});
-
-els.recipeTitleInput.addEventListener("change", () => {
-  if (!state.recipe) return;
-  state.recipe.title = els.recipeTitleInput.value.trim() || "Rezept";
-  persistLastState();
 });
 
 els.modeBackward.addEventListener("click", () => {

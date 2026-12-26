@@ -120,14 +120,35 @@ export function extractDurations(text) {
 }
 
 /**
+ * Return true if the text describes storage / shelf life / freezing rather than active recipe prep.
+ * Prevents "10 Tage haltbar" from inflating a cookie timeline to 240+ hours!
+ * @param {string} text
+ * @returns {boolean}
+ */
+export function isStorageSentence(text) {
+  if (!text) return false;
+  return /(haltbar|aufbewahr|einfrier|gefrier|tiefkühl|tiefgefrier|frisch\s+bleib|frisch\s+halt|lagerung|lagern|luftdicht\s+verpackt|keksdose|blechdose|brotkasten|shelf\s*life|store\s+for|freeze\s+for)/i.test(
+    text
+  );
+}
+
+/**
  * Pick the most representative duration for a recipe instruction step.
+ * Ignores shelf-life / storage mentions such as "luftdicht verpackt 10 Tage haltbar".
  * @param {string} text
  * @returns {{ min: number, max: number, raw: string }|null}
  */
 export function extractPrimaryDuration(text) {
-  const all = extractDurations(text);
+  if (!text || typeof text !== "string") return null;
+  // Filter out individual sentences about storage/shelf-life before extracting durations
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  const kept = sentences.filter((s) => !isStorageSentence(s)).join(" ").trim();
+  const source = kept || (isStorageSentence(text) ? "" : text);
+  if (!source) return null;
+
+  const all = extractDurations(source);
   if (all.length === 0) return null;
-  // Prefer the longest duration in the step if multiple appear
+  // Prefer the longest baking/fermentation duration in the step
   return all.reduce((best, cur) => (cur.max > best.max ? cur : best), all[0]);
 }
 
