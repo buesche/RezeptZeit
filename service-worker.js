@@ -6,19 +6,116 @@
  */
 
 const REMINDERS_KEY = "rezeptzeit_reminders";
+const BUILTIN_HOST_RE =
+  /(^|\.)(marcelpaa\.com|streusel\.ch|brooot\.de|ploetzblog\.de|homebaking\.at|theperfectloaf\.com)$/i;
+
+/**
+ * Check whether a tab URL belongs to one of the supported built-in sites
+ * or an origin the user has explicitly granted optional access to.
+ */
+async function isSupportedUrl(rawUrl) {
+  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return false;
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (BUILTIN_HOST_RE.test(parsed.hostname)) return true;
+
+  try {
+    const granted = await chrome.permissions.getAll();
+    const origins = granted?.origins || [];
+    return origins.some((pattern) => {
+      if (pattern.startsWith("https://*.") || pattern.startsWith("http://*.")) {
+        const domain = pattern.replace(/^https?:\/\/\*\./, "").replace(/\/.*$/, "");
+        return parsed.hostname === domain || parsed.hostname.endsWith(`.${domain}`);
+      }
+      return pattern.startsWith(`${parsed.origin}/`);
+    });
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Enable the action icon & side panel only on supported recipe sites;
+ * disable (gray out) the icon and hide the side panel on all other tabs.
+ */
+async function updateTabAvailability(tabId, url) {
+  if (typeof tabId !== "number") return;
+  try {
+    const allowed = await isSupportedUrl(url);
+    if (allowed) {
+      await chrome.action.enable(tabId);
+      await chrome.sidePanel.setOptions({
+        tabId,
+        path: "src/sidepanel/sidepanel.html",
+        enabled: true
+      });
+    } else {
+      await chrome.action.disable(tabId);
+      await chrome.sidePanel.setOptions({
+        tabId,
+        enabled: false
+      });
+    }
+  } catch (err) {
+    // Ignore transient tab-closed errors
+    console.debug("updateTabAvailability skipped:", err?.message || err);
+  }
+}
+
+async function syncAllTabs() {
+  try {
+    const tabs = await chrome.tabs.query({});
+    for (const tab of tabs) {
+      if (typeof tab.id === "number") {
+        await updateTabAvailability(tab.id, tab.url);
+      }
+    }
+  } catch (err) {
+    console.debug("syncAllTabs skipped:", err?.message || err);
+  }
+}
 
 async function initPanelBehavior() {
   try {
     await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+    await chrome.action.disable();
   } catch (err) {
     console.error("Failed to set side panel behavior:", err);
   }
+  await syncAllTabs();
 }
 
 initPanelBehavior();
 
 chrome.runtime.onInstalled.addListener(async () => {
   await initPanelBehavior();
+});
+
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  if (changeInfo.url || changeInfo.status === "complete") {
+    await updateTabAvailability(tabId, changeInfo.url || tab?.url);
+  }
+});
+
+chrome.tabs.onActivated.addListener(async ({ tabId }) => {
+  try {
+    const tab = await chrome.tabs.get(tabId);
+    await updateTabAvailability(tabId, tab?.url);
+  } catch {
+    // Tab may already be closed
+  }
+});
+
+chrome.permissions.onAdded.addListener(async () => {
+  await syncAllTabs();
+});
+
+chrome.permissions.onRemoved.addListener(async () => {
+  await syncAllTabs();
 });
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
