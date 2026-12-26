@@ -26,9 +26,16 @@ function summarizeTitle(text, heading = "") {
 }
 
 function isIgnoredHeading(heading) {
-  return /comment|review|ingredient|newsletter|faq|question|equipment|tools|nutrition|notes|store|storage/i.test(
+  return /comment|review|ingredient|newsletter|faq|question|equipment|tools|nutrition|notes|store|storage|intro|why|what is|about|conclusion|takeaway|result|testing|experiment|tips|how to keep|maintain|troubleshooting/i.test(
     heading
   );
+}
+
+function isStoryProse(text) {
+  // First-person essay paragraphs in English food blogs aren't executable recipe steps
+  if (text.length > 220 && /\b(I |I've|I'm|my |we |our )\b/.test(text)) return true;
+  if (/\b(up to \d+ days|for weeks|for a few days|for months|discard)\b/i.test(text)) return true;
+  return false;
 }
 
 function classifyEnglishStep(heading, text, dur) {
@@ -54,7 +61,8 @@ function buildStepsFromSections(sections) {
 
     const items = Array.isArray(sec.items) ? sec.items.map(clean).filter((i) => i.length > 8) : [];
     for (const text of items) {
-      if (/^(print|share|pin|save|skip|jump to|notes?:|tip:)/i.test(text)) continue;
+      if (/^(print|share|pin|save|skip|jump to|notes?:|tip:|read more)/i.test(text)) continue;
+      if (isStoryProse(text)) continue;
 
       const folds = expandFoldPattern(text);
       if (folds && folds.length > 0) {
@@ -63,6 +71,8 @@ function buildStepsFromSections(sections) {
       }
 
       const dur = extractPrimaryDuration(text);
+      // Skip overly long untimed prose or implausible multi-day maintenance durations (> 48h per step)
+      if (dur && dur.max > 2880) continue;
       if (
         !dur &&
         !/(mix|knead|fold|coil|stretch|divide|preshape|shape|score|preheat|bake|rest|proof|bulk|fridge|refrigerat)/i.test(
@@ -74,7 +84,7 @@ function buildStepsFromSections(sections) {
 
       let type = classifyEnglishStep(heading, text, dur);
       if (type === "bake" && !dur) type = "active";
-      const defaultDur = type === "active" ? 5 : type === "bake" ? 40 : 30;
+      const defaultDur = type === "active" ? 3 : type === "bake" ? 40 : 30;
       const minDuration = dur ? dur.min : defaultDur;
       const maxDuration = dur ? dur.max : defaultDur;
       if (type === "active" && maxDuration >= 60) {

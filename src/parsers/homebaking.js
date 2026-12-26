@@ -28,7 +28,7 @@ function summarizeTitle(text, heading = "") {
 }
 
 function isIgnoredHeading(heading) {
-  return /kommentar|bewertung|zutaten|newsletter|fragen|faq|tipp|ähnliche|zubehör|werbung|shop|impressum|datenschutz|nährwert/i.test(
+  return /kommentar|bewertung|zutaten|newsletter|fragen|faq|tipp|ähnliche|zubehör|werbung|shop|impressum|datenschutz|nährwert|einleitung|vorwort|lagerung|haltbarkeit|aufbewahrung|fazit/i.test(
     heading
   );
 }
@@ -43,8 +43,12 @@ function buildStepsFromSections(sections) {
 
     const items = Array.isArray(sec.items) ? sec.items.map(clean).filter((i) => i.length > 8) : [];
     for (const text of items) {
-      if (/^(drucken|teilen|rezept\s+bewerten|video|werbung|hinweis:|tipp:)/i.test(text)) continue;
+      if (/^(drucken|teilen|rezept\s+bewerten|video|werbung|hinweis:|tipp:|eingereicht|foto)/i.test(text)) continue;
       if (/^\d+(?:[.,]\d+)?\s*(?:g|kg|ml|dl|l|cl|EL|TL|Prise|Stk\.?|Stück)\b/i.test(text)) continue;
+      // Ignore long multi-day commentary/storage mentions in blog prose
+      if (/\b(tagen|tage|wochen|woche|monat)\b/i.test(text) && /(haltbar|frisch|kühlschrank|aufbewahr|einfrier|ansatz|anstellgut|sauerteig\s+füttern)/i.test(text)) {
+        continue;
+      }
 
       const folds = expandFoldPattern(text);
       if (folds && folds.length > 0) {
