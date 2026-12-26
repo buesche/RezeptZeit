@@ -135,31 +135,51 @@
         .rz-btn {
           display: inline-flex;
           align-items: center;
-          gap: 7px;
-          padding: 7px 12px;
-          border: 1px solid #d4d4d0;
-          border-radius: 6px;
-          background: #ffffff;
-          color: #18181b;
+          gap: 8px;
+          padding: 9px 16px;
+          border: 1px solid #a8421b;
+          border-radius: 8px;
+          background: #c24f22;
+          color: #ffffff;
           font-family: inherit;
-          font-size: 13px;
-          font-weight: 500;
+          font-size: 13.5px;
+          font-weight: 600;
           line-height: 1.2;
+          letter-spacing: -0.01em;
           cursor: pointer;
-          transition: background 0.12s ease, border-color 0.12s ease;
+          box-shadow: 0 2px 10px rgba(194, 79, 34, 0.32), 0 0 0 3px rgba(194, 79, 34, 0.12);
+          transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+          animation: rz-glow 2.8s ease-in-out infinite;
         }
         .rz-btn:hover {
-          background: #f3f3f2;
-          border-color: #a8a8a3;
+          background: #ae451c;
+          box-shadow: 0 4px 18px rgba(194, 79, 34, 0.46), 0 0 0 4px rgba(194, 79, 34, 0.18);
+          transform: translateY(-1px);
+        }
+        .rz-btn:active {
+          transform: translateY(0);
         }
         .rz-btn:focus-visible {
-          outline: 2px solid #c24f22;
+          outline: 2px solid #18181b;
           outline-offset: 2px;
         }
         .rz-icon {
-          color: #c24f22;
+          color: #ffffff;
           flex-shrink: 0;
           display: block;
+        }
+        @keyframes rz-glow {
+          0%, 100% {
+            box-shadow: 0 2px 10px rgba(194, 79, 34, 0.30), 0 0 0 2px rgba(194, 79, 34, 0.10);
+          }
+          50% {
+            box-shadow: 0 3px 18px rgba(194, 79, 34, 0.48), 0 0 0 5px rgba(194, 79, 34, 0.16);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .rz-btn {
+            animation: none;
+          }
         }
         .rz-hint {
           font-size: 12px;
