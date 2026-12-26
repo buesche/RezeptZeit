@@ -78,6 +78,19 @@ test("calculateTimeline works backward and flags late / tight / ok", () => {
   assert.equal(ok.hasFlexibleRange, true);
   assert.ok(ok.maxStartTime.getTime() < ok.minStartTime.getTime());
 
+  // Per-step choice overrides global rangeMode for just that step
+  const withChoice = sample.steps.map((s) =>
+    s.id === "long-ferment" ? { ...s, choice: "max" } : s
+  );
+  const custom = calculateTimeline(withChoice, {
+    mode: "backward",
+    rangeMode: "min",
+    anchorTime: target,
+    now
+  });
+  const fermentStep = custom.steps.find((s) => s.id === "long-ferment");
+  assert.equal(fermentStep.duration, 960);
+
   const lateNow = new Date("2026-12-27T08:00:00");
   const late = calculateTimeline(sample.steps, {
     mode: "backward",

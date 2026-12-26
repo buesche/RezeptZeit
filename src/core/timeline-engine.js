@@ -17,6 +17,11 @@ const MIN_MS = 60 * 1000;
 export function resolveStepDuration(step, rangeMode = "mid") {
   const min = Math.max(0, Number(step.minDuration) || 0);
   const max = Math.max(min, Number(step.maxDuration ?? min) || min);
+  if (step.choice === "min") return Math.round(min);
+  if (step.choice === "max") return Math.round(max);
+  if (typeof step.choice === "number" && Number.isFinite(step.choice)) {
+    return Math.round(Math.max(0, step.choice));
+  }
   if (rangeMode === "min") return Math.round(min);
   if (rangeMode === "max") return Math.round(max);
   return Math.round((min + max) / 2);

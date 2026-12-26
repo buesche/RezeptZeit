@@ -26,8 +26,8 @@
 
     <!-- Permission Banner -->
     <section id="banner-permission" class="panel empty-state hidden">
-      <h2>Zugriff erlauben</h2>
-      <p id="permission-text">Für diese Website wird einmalig Leserecht benötigt, um das Rezept lokal auszulesen.</p>
+      <h2>Website freigeben</h2>
+      <p id="permission-text">Einmaliger Lesezugriff, um das Rezept lokal zu lesen.</p>
       <div class="btn-row">
         <button id="btn-grant-origin" class="btn btn-primary">Erlauben &amp; scannen</button>
         <button id="btn-load-sample" class="btn btn-ghost">Beispiel</button>
@@ -37,43 +37,53 @@
     <!-- Empty State -->
     <section id="banner-empty" class="panel empty-state hidden">
       <h2>Kein Rezept geladen</h2>
-      <p>Öffne ein Rezept auf marcelpaa.com oder einer anderen Rezeptseite.</p>
+      <p>Rezept auf marcelpaa.com, streusel.ch oder brooot.de öffnen.</p>
       <div class="btn-row">
-        <button id="btn-empty-sample" class="btn btn-primary">Alltags-Baguette laden</button>
-        <button id="btn-empty-manual" class="btn btn-ghost">Manuell anlegen</button>
+        <button id="btn-empty-sample" class="btn btn-primary">Alltags-Baguette</button>
+        <button id="btn-empty-manual" class="btn btn-ghost">Manuell</button>
       </div>
     </section>
 
     <!-- Main Planner -->
     <main id="planner-view" class="hidden">
-      <!-- Recipe Title + Controls -->
+      <!-- Recipe Title -->
+      <div class="recipe-head">
+        <div class="recipe-title-wrap">
+          <input id="recipe-title-input" class="recipe-title-input" type="text" aria-label="Rezeptname" />
+          <span id="parser-badge-text" class="meta-source">marcelpaa.com</span>
+        </div>
+        <button id="btn-save-recipe" class="icon-btn btn-save" title="Speichern" aria-label="Speichern">
+          <span data-icon="star" data-icon-size="15"></span>
+        </button>
+      </div>
+
+      <!-- STEP 1: Time Selection (with minimalist Zeit-Rad) -->
       <section class="section">
-        <div class="recipe-head">
-          <div class="recipe-title-wrap">
-            <input id="recipe-title-input" class="recipe-title-input" type="text" aria-label="Rezeptname" />
-            <span id="parser-badge-text" class="meta-source">marcelpaa.com</span>
+        <div class="step-kicker-row">
+          <span class="step-kicker">1 · <span id="anchor-label">Zielzeit</span></span>
+          <div class="segmented segmented-mode" role="tablist" aria-label="Modus">
+            <button id="mode-backward" class="seg-btn active" role="tab" aria-selected="true">Fertig</button>
+            <button id="mode-forward" class="seg-btn" role="tab" aria-selected="false">Start</button>
           </div>
-          <button id="btn-save-recipe" class="icon-btn btn-save" title="Speichern" aria-label="Speichern">
-            <span data-icon="star" data-icon-size="15"></span>
-          </button>
         </div>
 
-        <div class="segmented" role="tablist" aria-label="Planungsmodus">
-          <button id="mode-backward" class="seg-btn active" role="tab" aria-selected="true">Rückwärts</button>
-          <button id="mode-forward" class="seg-btn" role="tab" aria-selected="false">Vorwärts</button>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="anchor-time" id="anchor-label">Fertig am</label>
-          <input id="anchor-time" type="datetime-local" class="datetime-input" />
+        <!-- Tactile Scrollable Time Wheel (Zeit-Rad) -->
+        <div class="wheel-card" aria-label="Zeit-Rad">
+          <div class="wheel-highlight" aria-hidden="true"></div>
+          <div class="wheel-col" id="wheel-day" role="listbox" aria-label="Tag"></div>
+          <div class="wheel-col" id="wheel-hour" role="listbox" aria-label="Stunde"></div>
+          <span class="wheel-sep" aria-hidden="true">:</span>
+          <div class="wheel-col" id="wheel-min" role="listbox" aria-label="Minute"></div>
         </div>
 
         <div class="preset-row" aria-label="Schnellwahl">
           <button class="text-btn" data-preset="sun9">So 09:00</button>
           <button class="text-btn" data-preset="tomorrow9">Morgen 09:00</button>
-          <button class="text-btn" data-preset="today18">Heute 18:00</button>
-          <button class="text-btn" data-preset="now">Jetzt starten</button>
+          <button class="text-btn" data-preset="now">Jetzt</button>
+          <button id="btn-toggle-exact" class="text-btn text-btn-muted" type="button">Datum…</button>
         </div>
+
+        <input id="anchor-time" type="datetime-local" class="datetime-input hidden" aria-label="Exaktes Datum und Uhrzeit" />
 
         <div class="range-row">
           <span class="field-label-inline">Gärzeiten</span>
@@ -85,12 +95,16 @@
         </div>
       </section>
 
-      <!-- Minimal Status Summary -->
+      <!-- STEP 2: Feasibility Check -->
       <section id="status-card" class="section status-section status-ok" aria-live="polite">
-        <div class="status-line">
-          <span id="status-dot" class="status-dot"></span>
-          <span id="status-headline" class="status-headline">Passt</span>
+        <div class="step-kicker-row">
+          <span class="step-kicker">2 · Check</span>
+          <div class="status-line">
+            <span id="status-dot" class="status-dot"></span>
+            <span id="status-headline" class="status-headline">Passt</span>
+          </div>
         </div>
+
         <p id="status-detail" class="status-detail">–</p>
 
         <div id="flex-window" class="flex-window hidden">
@@ -134,8 +148,22 @@
         </p>
       </section>
 
-      <!-- Slim Overview Bar -->
-      <section class="section">
+      <!-- STEP 3: Visual Overview & Timeline -->
+      <section class="section section-flush">
+        <div class="step-kicker-row">
+          <span class="step-kicker">3 · Ablauf</span>
+          <div class="timeline-controls-inline">
+            <label class="toggle-check">
+              <input id="filter-active-only" type="checkbox" />
+              <span>Nur aktiv</span>
+            </label>
+            <button id="btn-add-step" class="text-btn text-btn-icon">
+              <span data-icon="plus" data-icon-size="12"></span>
+              <span>Schritt</span>
+            </button>
+          </div>
+        </div>
+
         <div class="overview-wrap">
           <div id="overview-days" class="overview-days" aria-hidden="true"></div>
           <div class="overview-track-wrap">
@@ -154,35 +182,22 @@
           </div>
           <span id="axis-end">–</span>
         </div>
+
+        <div id="timeline-list" class="timeline-list" aria-label="Zeitplan"></div>
       </section>
-
-      <!-- Timeline Controls -->
-      <div class="timeline-toolbar">
-        <label class="toggle-check">
-          <input id="filter-active-only" type="checkbox" />
-          <span>Nur aktive Schritte</span>
-        </label>
-        <button id="btn-add-step" class="text-btn text-btn-icon">
-          <span data-icon="plus" data-icon-size="13"></span>
-          <span>Schritt</span>
-        </button>
-      </div>
-
-      <!-- Clean Vertical Timeline -->
-      <section id="timeline-list" class="timeline-list" aria-label="Zeitplan"></section>
 
       <!-- Actions Footer -->
       <footer class="export-bar">
         <button id="btn-notify" class="btn btn-secondary btn-sm">
-          <span data-icon="bell" data-icon-size="14"></span>
+          <span data-icon="bell" data-icon-size="13"></span>
           <span>Erinnern</span>
         </button>
         <button id="btn-ics" class="btn btn-secondary btn-sm">
-          <span data-icon="calendar" data-icon-size="14"></span>
-          <span>.ics Export</span>
+          <span data-icon="calendar" data-icon-size="13"></span>
+          <span>.ics</span>
         </button>
         <button id="btn-copy" class="btn btn-ghost btn-sm">
-          <span data-icon="copy" data-icon-size="14"></span>
+          <span data-icon="copy" data-icon-size="13"></span>
           <span>Kopieren</span>
         </button>
       </footer>

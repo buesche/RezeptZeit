@@ -55,6 +55,10 @@ const els = {
   modeForward: document.getElementById("mode-forward"),
   anchorLabel: document.getElementById("anchor-label"),
   anchorTime: document.getElementById("anchor-time"),
+  btnToggleExact: document.getElementById("btn-toggle-exact"),
+  wheelDay: document.getElementById("wheel-day"),
+  wheelHour: document.getElementById("wheel-hour"),
+  wheelMin: document.getElementById("wheel-min"),
   statusCard: document.getElementById("status-card"),
   statusHeadline: document.getElementById("status-headline"),
   statusDetail: document.getElementById("status-detail"),
@@ -89,7 +93,158 @@ const els = {
   toast: document.getElementById("toast")
 };
 
+const WHEEL_ITEM_H = 32;
+const WHEEL_MINUTES = [0, 15, 30, 45];
+let wheelSyncLocked = false;
+let wheelScrollTimers = new Map();
+
+function buildWheelDays() {
+  const days = [];
+  const base = new Date();
+  base.setHours(0, 0, 0, 0);
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(base);
+    d.setDate(base.getDate() + i);
+    const label =
+      i === 0
+        ? "Heute"
+        : i === 1
+        ? "Morgen"
+        : d.toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
+    days.push({ value: d.toISOString().slice(0, 10), date: d, label });
+  }
+  return days;
+}
+
+function nearestMinuteStep(min) {
+  return WHEEL_MINUTES.reduce(
+    (best, cur) => (Math.abs(cur - min) < Math.abs(best - min) ? cur : best),
+    0
+  );
+}
+
+function attachWheelScroll(col, values, onPick) {
+  col.addEventListener("scroll", () => {
+    if (wheelSyncLocked) return;
+    clearTimeout(wheelScrollTimers.get(col));
+    wheelScrollTimers.set(
+      col,
+      setTimeout(() => {
+        const idx = Math.max(0, Math.min(values.length - 1, Math.round(col.scrollTop / WHEEL_ITEM_H)));
+        onPick(values[idx]);
+      }, 90)
+    );
+  });
+}
+
+function populateWheels() {
+  const days = buildWheelDays();
+  els.wheelDay.innerHTML = "";
+  days.forEach((d, i) => {
+    const el = document.createElement("div");
+    el.className = "wheel-item";
+    el.dataset.value = d.value;
+    el.textContent = d.label;
+    el.addEventListener("click", () => {
+      const next = new Date(state.anchorTime);
+      next.setFullYear(d.date.getFullYear(), d.date.getMonth(), d.date.getDate());
+      state.anchorTime = next;
+      els.wheelDay.scrollTo({ top: i * WHEEL_ITEM_H, behavior: "smooth" });
+      persistLastState();
+      render();
+    });
+    els.wheelDay.appendChild(el);
+  });
+
+  els.wheelHour.innerHTML = "";
+  const hours = Array.from({ length: 24 }, (_, h) => h);
+  hours.forEach((h) => {
+    const el = document.createElement("div");
+    el.className = "wheel-item";
+    el.dataset.value = String(h);
+    el.textContent = String(h).padStart(2, "0");
+    el.addEventListener("click", () => {
+      const next = new Date(state.anchorTime);
+      next.setHours(h);
+      state.anchorTime = next;
+      els.wheelHour.scrollTo({ top: h * WHEEL_ITEM_H, behavior: "smooth" });
+      persistLastState();
+      render();
+    });
+    els.wheelHour.appendChild(el);
+  });
+
+  els.wheelMin.innerHTML = "";
+  WHEEL_MINUTES.forEach((m, i) => {
+    const el = document.createElement("div");
+    el.className = "wheel-item";
+    el.dataset.value = String(m);
+    el.textContent = String(m).padStart(2, "0");
+    el.addEventListener("click", () => {
+      const next = new Date(state.anchorTime);
+      next.setMinutes(m, 0, 0);
+      state.anchorTime = next;
+      els.wheelMin.scrollTo({ top: i * WHEEL_ITEM_H, behavior: "smooth" });
+      persistLastState();
+      render();
+    });
+    els.wheelMin.appendChild(el);
+  });
+
+  attachWheelScroll(els.wheelDay, days, (d) => {
+    const next = new Date(state.anchorTime);
+    next.setFullYear(d.date.getFullYear(), d.date.getMonth(), d.date.getDate());
+    state.anchorTime = next;
+    persistLastState();
+    render();
+  });
+
+  attachWheelScroll(els.wheelHour, hours, (h) => {
+    const next = new Date(state.anchorTime);
+    next.setHours(h);
+    state.anchorTime = next;
+    persistLastState();
+    render();
+  });
+
+  attachWheelScroll(els.wheelMin, WHEEL_MINUTES, (m) => {
+    const next = new Date(state.anchorTime);
+    next.setMinutes(m, 0, 0);
+    state.anchorTime = next;
+    persistLastState();
+    render();
+  });
+}
+
+function syncWheelsToAnchor() {
+  const days = buildWheelDays();
+  const targetDayKey = toDatetimeLocalValue(state.anchorTime).slice(0, 10);
+  const dayIdx = Math.max(0, days.findIndex((d) => d.value === targetDayKey));
+  const hourIdx = state.anchorTime.getHours();
+  const minVal = nearestMinuteStep(state.anchorTime.getMinutes());
+  const minIdx = Math.max(0, WHEEL_MINUTES.indexOf(minVal));
+
+  wheelSyncLocked = true;
+  els.wheelDay.scrollTop = dayIdx * WHEEL_ITEM_H;
+  els.wheelHour.scrollTop = hourIdx * WHEEL_ITEM_H;
+  els.wheelMin.scrollTop = minIdx * WHEEL_ITEM_H;
+  setTimeout(() => {
+    wheelSyncLocked = false;
+  }, 60);
+
+  els.wheelDay.querySelectorAll(".wheel-item").forEach((el, i) => {
+    el.classList.toggle("is-selected", i === dayIdx);
+  });
+  els.wheelHour.querySelectorAll(".wheel-item").forEach((el, i) => {
+    el.classList.toggle("is-selected", i === hourIdx);
+  });
+  els.wheelMin.querySelectorAll(".wheel-item").forEach((el, i) => {
+    el.classList.toggle("is-selected", i === minIdx);
+  });
+}
+
 hydrateIcons(document);
+populateWheels();
 
 let toastTimer = null;
 function showToast(msg) {
@@ -246,20 +401,20 @@ function renderStatus(timeline) {
   els.statusCard.classList.add(`status-${timeline.status}`);
 
   if (timeline.mode === "forward") {
-    els.statusHeadline.textContent = `Fertig ${formatWeekdayTime(timeline.endTime)} Uhr`;
-    els.statusDetail.textContent = `Start ${formatWeekdayTime(timeline.startTime)} Uhr`;
+    els.statusHeadline.textContent = "Vorwärts";
+    els.statusDetail.textContent = `Fertig ${formatWeekdayTime(timeline.endTime)} Uhr`;
     els.statusActions.classList.add("hidden");
   } else if (timeline.status === "ok") {
     els.statusHeadline.textContent = `Passt · Start in ${formatDuration(timeline.leadMinutes)}`;
-    els.statusDetail.textContent = `${formatWeekdayTime(timeline.startTime)} – ${formatWeekdayTime(timeline.endTime)} Uhr`;
+    els.statusDetail.textContent = `Start ${formatWeekdayTime(timeline.startTime)} → ${formatWeekdayTime(timeline.endTime)} Uhr`;
     els.statusActions.classList.add("hidden");
   } else if (timeline.status === "tight") {
-    els.statusHeadline.textContent = `Knapp · Start in ${formatDuration(timeline.leadMinutes)}`;
+    els.statusHeadline.textContent = `Knapp · in ${formatDuration(timeline.leadMinutes)}`;
     els.statusDetail.textContent = `Start ${formatWeekdayTime(timeline.startTime)} Uhr`;
     els.statusActions.classList.remove("hidden");
     els.btnTryMin.classList.toggle("hidden", state.rangeMode === "min" || !timeline.canFitWithMin);
   } else {
-    els.statusHeadline.textContent = `Zu spät · vor ${formatDuration(Math.abs(timeline.leadMinutes))}`;
+    els.statusHeadline.textContent = `Zu spät · −${formatDuration(Math.abs(timeline.leadMinutes))}`;
     els.statusDetail.textContent = `Frühestens fertig: ${formatWeekdayTime(timeline.earliestFinish)} Uhr`;
     els.statusActions.classList.remove("hidden");
     els.btnTryMin.classList.toggle("hidden", state.rangeMode === "min" || !timeline.canFitWithMin);
@@ -436,9 +591,9 @@ function render() {
 
   els.modeBackward.classList.toggle("active", state.mode === "backward");
   els.modeForward.classList.toggle("active", state.mode === "forward");
-  els.anchorLabel.textContent =
-    state.mode === "backward" ? "Wann soll es fertig sein?" : "Wann willst du starten?";
+  els.anchorLabel.textContent = state.mode === "backward" ? "Zielzeit" : "Startzeit";
   els.anchorTime.value = toDatetimeLocalValue(state.anchorTime);
+  syncWheelsToAnchor();
 
   document.querySelectorAll("[data-range]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.range === state.rangeMode);
@@ -538,30 +693,36 @@ function render() {
       sub.appendChild(nc);
     }
 
-    // For range steps (e.g. 12–24h fridge), offer direct one-click min & max buttons right on the row
+    // For range steps (e.g. 12–24h fridge), offer direct per-step min & max buttons
     if (step.minDuration !== step.maxDuration) {
       const toggle = document.createElement("span");
       toggle.className = "step-range-toggle";
       toggle.addEventListener("click", (e) => e.stopPropagation());
 
+      const rawStep = state.recipe.steps[step.index];
+      const activeIsMin =
+        rawStep.choice === "min" || (!rawStep.choice && state.rangeMode === "min");
+      const activeIsMax =
+        rawStep.choice === "max" || (!rawStep.choice && state.rangeMode === "max");
+
       const btnMin = document.createElement("button");
       btnMin.type = "button";
-      btnMin.className = `range-link${state.rangeMode === "min" ? " active" : ""}`;
+      btnMin.className = `range-link${activeIsMin ? " active" : ""}`;
       btnMin.textContent = formatDuration(step.minDuration);
-      btnMin.title = "Auf kürzeste Dauer umstellen";
+      btnMin.title = "Nur diesen Schritt auf kürzeste Dauer setzen";
       btnMin.addEventListener("click", () => {
-        state.rangeMode = "min";
+        rawStep.choice = rawStep.choice === "min" ? null : "min";
         persistLastState();
         render();
       });
 
       const btnMax = document.createElement("button");
       btnMax.type = "button";
-      btnMax.className = `range-link${state.rangeMode === "max" ? " active" : ""}`;
+      btnMax.className = `range-link${activeIsMax ? " active" : ""}`;
       btnMax.textContent = formatDuration(step.maxDuration);
-      btnMax.title = "Auf längste Dauer umstellen";
+      btnMax.title = "Nur diesen Schritt auf längste Dauer setzen";
       btnMax.addEventListener("click", () => {
-        state.rangeMode = "max";
+        rawStep.choice = rawStep.choice === "max" ? null : "max";
         persistLastState();
         render();
       });
@@ -869,9 +1030,18 @@ document.querySelectorAll("[data-preset]").forEach((btn) => {
   });
 });
 
+els.btnToggleExact.addEventListener("click", () => {
+  els.anchorTime.classList.toggle("hidden");
+});
+
 document.querySelectorAll("[data-range]").forEach((btn) => {
   btn.addEventListener("click", () => {
     state.rangeMode = btn.dataset.range;
+    if (state.recipe?.steps) {
+      state.recipe.steps.forEach((s) => {
+        delete s.choice;
+      });
+    }
     persistLastState();
     render();
   });
@@ -892,12 +1062,14 @@ els.btnTryMin.addEventListener("click", () => {
 
 els.btnStartMax.addEventListener("click", () => {
   state.rangeMode = "max";
+  state.recipe?.steps?.forEach((s) => delete s.choice);
   persistLastState();
   render();
 });
 
 els.btnStartMin.addEventListener("click", () => {
   state.rangeMode = "min";
+  state.recipe?.steps?.forEach((s) => delete s.choice);
   persistLastState();
   render();
 });
