@@ -87,7 +87,7 @@ All recipe parsing, timeline calculation, saved recipes, and reminders stay excl
 ## Privacy Policy
 
 **Privacy Policy URL** [REQUIRED]
-Host `PRIVACY.md` publicly (e.g. via GitHub Pages or raw repository link) before submitting.
+https://github.com/buesche/RezeptZeit/blob/main/PRIVACY.md
 
 ## Distribution
 
@@ -103,7 +103,10 @@ _TODO: Fill in before submission_
 _TODO: Fill in before submission_
 
 **Support URL / Email** [RECOMMENDED]
-_TODO: GitHub Issues URL_
+https://github.com/buesche/RezeptZeit/issues
+
+**Homepage URL** [RECOMMENDED]
+https://github.com/buesche/RezeptZeit
 
 ## Version History
 
