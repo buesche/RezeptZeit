@@ -58,6 +58,15 @@ test("classifyStepType differentiates active, rest, fridge, and bake", () => {
   assert.equal(classifyStepType("40 Minuten bei Raumtemperatur ruhen lassen"), "rest");
   assert.equal(classifyStepType("12-24h in den Kühlschrank stellen"), "fridge");
   assert.equal(classifyStepType("Bei 250 Grad 20 Minuten backen"), "bake");
+  // Regression: mixed verbs + long duration must be passive rest, never 16h active work
+  assert.equal(
+    classifyStepType("Teig mischen und 12–16 Stunden abgedeckt bei Raumtemperatur reifen lassen"),
+    "rest"
+  );
+  assert.equal(
+    classifyStepType("Teig falten und 2 Stunden ruhen lassen"),
+    "rest"
+  );
 });
 
 test("calculateTimeline works backward and flags late / tight / ok", () => {

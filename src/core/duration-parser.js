@@ -151,15 +151,22 @@ export function classifyStepType(text) {
   }
 
   // Rest / Fermentation (passive)
-  const hasRestVerb = /\b(ruhen|gehen|aufgehen|gare|stockgare|stückgare|ferment|teigruhe|standzeit|stehen\s+lassen|akklimatisier|entspannen|quellen|ziehen\s+lassen|abkühlen|auskühlen|rest|rise|proof|cool)\b/.test(t);
-  const hasActiveVerb = /\b(mischen|vermischen|kneten|verkneten|dehnen|falten|formen|vorformen|wirken|rundwirken|langwirken|teilen|abstechen|einschneiden|abwiegen|schneiden|vorbereiten|mix|knead|fold|shape|score)\b/.test(t);
+  const hasRestVerb =
+    /(ruhen|gehen|aufgehen|gare|stockgare|stückgare|endgare|ferment|teigruhe|standzeit|reifen|reifezeit|stehen\s+lassen|abgedeckt|zugedeckt|raumtemperatur|kellertemperatur|akklimatisier|entspannen|quellen|ziehen\s+lassen|abkühlen|auskühlen|\brest\b|\brise\b|\bproof\b|\bcool\b)/i.test(
+      t
+    );
+  const hasActiveVerb =
+    /\b(mischen|vermischen|verrühren|kneten|verkneten|dehnen|falten|formen|vorformen|wirken|rundwirken|langwirken|teilen|abstechen|einschneiden|einschiessen|einschießen|abwiegen|schneiden|vorbereiten|mix|knead|fold|shape|score)\b/i.test(
+      t
+    );
 
+  const primary = extractPrimaryDuration(t);
+  // Guardrail: no bread recipe step >= 90 min (outside bake/fridge) is continuous hands-on work
+  if (primary && primary.max >= 90) return "rest";
+  // If a step lasts >= 30 min and mentions resting/covering/fermenting/temp, it is passive rest
+  if (hasRestVerb && primary && primary.max >= 20) return "rest";
   if (hasRestVerb && !hasActiveVerb) return "rest";
   if (hasActiveVerb && !hasRestVerb) return "active";
-
-  // Both present: check whether the step mentions a long duration (>= 25 min -> likely rest)
-  const primary = extractPrimaryDuration(t);
-  if (hasRestVerb && primary && primary.max >= 25) return "rest";
 
   return hasActiveVerb ? "active" : hasRestVerb ? "rest" : "active";
 }

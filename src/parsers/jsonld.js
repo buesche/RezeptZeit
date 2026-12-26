@@ -133,10 +133,17 @@ export function parseJsonLd(jsonLdBlocks, url = "") {
     }
 
     const duration = extractPrimaryDuration(item.text);
-    const type = classifyStepType(`${item.section} ${item.name} ${item.text}`);
-    const defaultMin = type === "active" ? 10 : type === "bake" ? 25 : 30;
+    // Do not pass section name into verb classification — headings like "Teig zubereiten"
+    // would otherwise poison resting/fermentation steps underneath them.
+    let type = classifyStepType(`${item.name} ${item.text}`);
+    const defaultMin = type === "active" ? 5 : type === "bake" ? 25 : 30;
     const minDuration = duration ? duration.min : defaultMin;
     const maxDuration = duration ? duration.max : defaultMin;
+
+    // Extra safety guardrail against long durations mislabeled as active hands-on work
+    if (type === "active" && maxDuration >= 60) {
+      type = /(kühlschrank|kalt|kühl)/i.test(`${item.name} ${item.text}`) ? "fridge" : "rest";
+    }
     const title = item.name && item.name.length <= 54
       ? item.name
       : summarizeStepTitle(item.text, seq);
