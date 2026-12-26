@@ -89,3 +89,4 @@ function auditSite(siteName, snapshots) {
 
 auditSite("marcelpaa", data.marcelpaa || []);
 auditSite("streusel", data.streusel || []);
+auditSite("brooot", data.brooot || []);

@@ -59,13 +59,58 @@ export function extractDurations(text) {
   const isConsumed = (start, end) =>
     consumed.some(([cs, ce]) => start < ce && end > cs);
 
+  // 0. Clock-style hour:minute ranges & singles, e.g. "0:45 bis 1 Stunde", "1:15 bis 1:45 Stunden", "5 bis 5:30 Stunden"
+  const hmRangeRe =
+    /(\d+)(?::(\d{2}))?\s*(?:-|–|—|bis|to)\s*(\d+):(\d{2})\s*(Stunden?|Std\.?|hours?|hrs?|h)\b/gi;
+  let match;
+  while ((match = hmRangeRe.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const a = Number(match[1]) * 60 + Number(match[2] || 0);
+    const b = Number(match[3]) * 60 + Number(match[4]);
+    const min = Math.min(a, b);
+    const max = Math.max(a, b);
+    if (max > 0) {
+      results.push({ min, max, raw: match[0], index: start });
+      consumed.push([start, end]);
+    }
+  }
+
+  const hmSingleRangeRe =
+    /(\d+):(\d{2})\s*(?:-|–|—|bis|to)\s*(\d+(?:[.,]\d+)?)\s*(Stunden?|Std\.?|hours?|hrs?|h)\b/gi;
+  while ((match = hmSingleRangeRe.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    if (isConsumed(start, end)) continue;
+    const a = Number(match[1]) * 60 + Number(match[2]);
+    const b = Math.round(parseNumber(match[3]) * 60);
+    const min = Math.min(a, b);
+    const max = Math.max(a, b);
+    if (max > 0) {
+      results.push({ min, max, raw: match[0], index: start });
+      consumed.push([start, end]);
+    }
+  }
+
+  const hmSingleRe = /(\d+):(\d{2})\s*(Stunden?|Std\.?|hours?|hrs?|h)\b/gi;
+  while ((match = hmSingleRe.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    if (isConsumed(start, end)) continue;
+    const total = Number(match[1]) * 60 + Number(match[2]);
+    if (total > 0) {
+      results.push({ min: total, max: total, raw: match[0], index: start });
+      consumed.push([start, end]);
+    }
+  }
+
   // 1. Combined hours + minutes, e.g. "1 Std. 30 Min." or "2 Stunden und 15 Minuten"
   const comboRe =
     /(\d+(?:[.,]\d+)?)\s*(Stunden?|Std\.?|hours?|hrs?|h)\s*(?:und\s*)?(\d+(?:[.,]\d+)?)\s*(Minuten?|Min\.?|mins?|m)\b/gi;
-  let match;
   while ((match = comboRe.exec(text)) !== null) {
     const start = match.index;
     const end = start + match[0].length;
+    if (isConsumed(start, end)) continue;
     const total = Math.round(parseNumber(match[1]) * 60 + parseNumber(match[3]));
     if (total > 0) {
       results.push({ min: total, max: total, raw: match[0], index: start });
@@ -127,7 +172,7 @@ export function extractDurations(text) {
  */
 export function isStorageSentence(text) {
   if (!text) return false;
-  return /(haltbar|aufbewahr|einfrier|gefrier|tiefkühl|tiefgefrier|frisch\s+bleib|frisch\s+halt|lagerung|lagern|luftdicht\s+verpackt|keksdose|blechdose|brotkasten|shelf\s*life|store\s+for|freeze\s+for)/i.test(
+  return /(haltbar|aufbewahr|einfrier|gefrier|tiefkühl|tiefgefrier|frisch\s+bleib|frisch\s+halt|lagerung|lagern|luftdicht\s+verpackt|keksdose|blechdose|brotkasten|erst\s+nach\s+\d+[^.]*anschneiden|shelf\s*life|store\s+for|freeze\s+for)/i.test(
     text
   );
 }
@@ -160,15 +205,28 @@ export function extractPrimaryDuration(text) {
  */
 export function classifyStepType(text) {
   const t = (text || "").toLowerCase();
+  const primary = extractPrimaryDuration(t);
 
-  // Bake (includes Swiss "einschiessen")
-  if (/\b(backen|einschießen|einschiessen|anbacken|ausbacken|fertigbacken|ofenhitze|bake|baking|roast)\b/.test(t)) {
+  // Cold proof / fridge BEFORE bake so "bis zum Backen in den Kühlschrank" stays fridge!
+  const hasFridge = /(kühlschrank|kühl\s+stell|kalt\s+stell|kalte\s+führung|übernachtgare|refrigerat|fridge|cold\s+proof)/i.test(t);
+  if (hasFridge) return "fridge";
+
+  // Bake — require genuine baking context, not just "bis zum Backen" or "morgens backen" on a 14h ferment
+  const hasExplicitBakeDuration =
+    /(\d+\s*(?:min|minuten|std|stunden)\s*(?:lang\s*)?(?:im\s+ofen\s*|im\s+topf\s*)?(?:backen|anbacken|ausbacken|fertigbacken))|(?:backen|anbacken|ausbacken|fertigbacken)\s*(?:für\s+|etwa\s+|ca\.?\s*)?\d+/i.test(
+      t
+    );
+  const hasFermentPhrase =
+    /(fermentier|reif|reifezeit|ruhen\s+lassen|gehen\s+lassen|aufgehen|stockgare|stückgare|endgare|teigruhe|über\s+nacht|quellen)/i.test(
+      t
+    );
+  const hasBakeWord = /\b(backen|einschießen|einschiessen|anbacken|ausbacken|fertigbacken|ofenhitze|bake|baking|roast)\b/i.test(
+    t
+  );
+
+  if (hasExplicitBakeDuration) return "bake";
+  if (hasBakeWord && !hasFermentPhrase && (!primary || primary.max <= 120)) {
     return "bake";
-  }
-
-  // Cold proof / fridge
-  if (/(kühlschrank|kühl\s+stell|kalt\s+stell|kalte\s+führung|übernachtgare|refrigerat|fridge|cold\s+proof)/i.test(t)) {
-    return "fridge";
   }
 
   // Rest / Fermentation (passive)
@@ -181,10 +239,9 @@ export function classifyStepType(text) {
       t
     );
 
-  const primary = extractPrimaryDuration(t);
   // Guardrail: no bread recipe step >= 90 min (outside bake/fridge) is continuous hands-on work
   if (primary && primary.max >= 90) return "rest";
-  // If a step lasts >= 30 min and mentions resting/covering/fermenting/temp, it is passive rest
+  // If a step lasts >= 20 min and mentions resting/covering/fermenting/temp, it is passive rest
   if (hasRestVerb && primary && primary.max >= 20) return "rest";
   if (hasRestVerb && !hasActiveVerb) return "rest";
   if (hasActiveVerb && !hasRestVerb) return "active";

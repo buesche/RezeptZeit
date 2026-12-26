@@ -39,6 +39,18 @@ test("extractDurations parses German ranges, decimals, and combined times", () =
   const r4 = extractPrimaryDuration("Teig über Nacht in den Kühlschrank stellen");
   assert.equal(r4.min, 600);
   assert.equal(r4.max, 720);
+
+  const r5 = extractDurations("Nach 0:45 bis 1 Stunde aus dem Kühlschrank holen");
+  assert.equal(r5[0].min, 45);
+  assert.equal(r5[0].max, 60);
+
+  const r6 = extractDurations("Dort reift der Teig für 1:15 bis 1:45 Stunden.");
+  assert.equal(r6[0].min, 75);
+  assert.equal(r6[0].max, 105);
+
+  const r7 = extractDurations("ca. 5 bis 5:30 Stunden Reife");
+  assert.equal(r7[0].min, 300);
+  assert.equal(r7[0].max, 330);
 });
 
 test("expandFoldPattern splits 3x stretch and fold into rest + active steps", () => {
@@ -65,6 +77,15 @@ test("classifyStepType differentiates active, rest, fridge, and bake", () => {
   );
   assert.equal(
     classifyStepType("Teig falten und 2 Stunden ruhen lassen"),
+    "rest"
+  );
+  // Regression from 150-recipe live audit: "bis zum Backen" & "morgens backen" must NOT override fridge/rest
+  assert.equal(
+    classifyStepType("So kommt der Gärkorb über Nacht bis zum Backen in den Kühlschrank für 12-18 Std."),
+    "fridge"
+  );
+  assert.equal(
+    classifyStepType("Den Teig etwa 12-14 Std. bei Raumtemperatur fermentieren lassen. Ideal morgens backen."),
     "rest"
   );
 });

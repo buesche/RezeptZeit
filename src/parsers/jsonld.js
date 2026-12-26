@@ -155,6 +155,10 @@ export function parseJsonLd(jsonLdBlocks, url = "") {
     // Do not pass section name into verb classification — headings like "Teig zubereiten"
     // would otherwise poison resting/fermentation steps underneath them.
     let type = classifyStepType(`${item.name} ${item.text}`);
+    // Short bake tip without duration (e.g. "Am Backtag morgens backen") is active prep, NOT a 25-min bake
+    if (type === "bake" && !duration) {
+      type = "active";
+    }
     const defaultMin = type === "active" ? 3 : type === "bake" ? 25 : 30;
     const minDuration = duration ? duration.min : defaultMin;
     const maxDuration = duration ? duration.max : defaultMin;
@@ -162,11 +166,6 @@ export function parseJsonLd(jsonLdBlocks, url = "") {
     // Extra safety guardrail against long durations mislabeled as active hands-on work
     if (type === "active" && maxDuration >= 60) {
       type = /(kühlschrank|kalt|kühl)/i.test(`${item.name} ${item.text}`) ? "fridge" : "rest";
-    }
-
-    // Short bake tip like "Dampf nach 5 Min. ablassen" is NOT a separate 5-min bake/oven step
-    if (type === "bake" && !duration) {
-      type = "active";
     }
     const title = item.name && item.name.length <= 54
       ? item.name

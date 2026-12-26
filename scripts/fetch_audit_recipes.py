@@ -149,7 +149,7 @@ class SnapshotParser(HTMLParser):
         }
 
 
-def fetch_snapshots(site_name, urls, target=30):
+def fetch_snapshots(site_name, urls, target=50):
     results = []
     for u in urls:
         if len(results) >= target:
@@ -160,7 +160,7 @@ def fetch_snapshots(site_name, urls, target=30):
             p.feed(html)
             snap = p.to_snapshot(u)
             has_recipe_ld = any('"Recipe"' in j or "'Recipe'" in j for j in snap["jsonLd"])
-            if has_recipe_ld or (site_name == "streusel" and snap["sections"]):
+            if has_recipe_ld or (site_name in ("streusel", "brooot") and len(snap["sections"]) >= 2):
                 results.append(snap)
         except Exception as e:
             print(f"[{site_name}] SKIP {u}: {e}")
@@ -173,7 +173,7 @@ def main():
         "https://www.marcelpaa.com/sitemap_index.xml",
         include_re=r"^https://www\.marcelpaa\.com/rezepte/[^/]+/$",
         exclude_re=r"/(page|kategorie|category|tag)/",
-        limit=60,
+        limit=120,
     )
     print(f"Scanning up to {len(mp_urls)} marcelpaa.com URLs")
 
@@ -182,17 +182,33 @@ def main():
         "https://streusel.ch/sitemap_index.xml",
         include_re=r"^https://streusel\.ch/[^/]+/$",
         exclude_re=r"/(ueber|kontakt|impressum|datenschutz|newsletter|buecher|kurse|shop|category|tag|page|rezepte-fuer-uebernachtgare|backblog|haeufige-fragen)/",
-        limit=60,
+        limit=100,
     )
     print(f"Scanning up to {len(st_urls)} streusel.ch URLs")
 
+    print("Discovering brooot.de recipes...")
+    br_urls = []
+    try:
+        br_urls = extract_sitemap_urls(
+            "https://www.brooot.de/sitemap_index.xml",
+            include_re=r"^https://www\.brooot\.de/[^/]+/[^/]+/$",
+            exclude_re=r"/(category|tag|page|lexikon|tipps|anleitungen|shop|kontakt|impressum|datenschutz|ueber)/",
+            limit=100,
+        )
+    except Exception as e:
+        print(f"[brooot] sitemap fallback error: {e}")
+    print(f"Scanning up to {len(br_urls)} brooot.de URLs")
+
     data = {
-        "marcelpaa": fetch_snapshots("marcelpaa", mp_urls, target=30),
-        "streusel": fetch_snapshots("streusel", st_urls, target=30),
+        "marcelpaa": fetch_snapshots("marcelpaa", mp_urls, target=50),
+        "streusel": fetch_snapshots("streusel", st_urls, target=50),
+        "brooot": fetch_snapshots("brooot", br_urls, target=50),
     }
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
-    print(f"Saved {len(data['marcelpaa'])} marcelpaa + {len(data['streusel'])} streusel snapshots to {OUT_PATH}")
+    print(
+        f"Saved {len(data['marcelpaa'])} marcelpaa + {len(data['streusel'])} streusel + {len(data['brooot'])} brooot snapshots to {OUT_PATH}"
+    )
 
 
 if __name__ == "__main__":
