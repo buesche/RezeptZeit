@@ -105,7 +105,7 @@ function buildStepsFromSections(sections) {
 
       // Guardrail: long duration mentioned in a paragraph indicates passive fermentation
       const finalType =
-        type === "active" && maxDuration >= 120
+        type === "active" && maxDuration >= 60
           ? /kühlschrank|kalt|kühl/i.test(`${heading} ${text}`)
             ? "fridge"
             : "rest"

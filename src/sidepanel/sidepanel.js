@@ -219,13 +219,15 @@ function populateWheels() {
 function syncWheelsToAnchor() {
   const days = buildWheelDays();
   const targetDayKey = toDatetimeLocalValue(state.anchorTime).slice(0, 10);
-  const dayIdx = Math.max(0, days.findIndex((d) => d.value === targetDayKey));
+  const foundDayIdx = days.findIndex((d) => d.value === targetDayKey);
   const hourIdx = state.anchorTime.getHours();
   const minVal = nearestMinuteStep(state.anchorTime.getMinutes());
   const minIdx = Math.max(0, WHEEL_MINUTES.indexOf(minVal));
 
   wheelSyncLocked = true;
-  els.wheelDay.scrollTop = dayIdx * WHEEL_ITEM_H;
+  if (foundDayIdx >= 0) {
+    els.wheelDay.scrollTop = foundDayIdx * WHEEL_ITEM_H;
+  }
   els.wheelHour.scrollTop = hourIdx * WHEEL_ITEM_H;
   els.wheelMin.scrollTop = minIdx * WHEEL_ITEM_H;
   setTimeout(() => {
@@ -233,7 +235,7 @@ function syncWheelsToAnchor() {
   }, 60);
 
   els.wheelDay.querySelectorAll(".wheel-item").forEach((el, i) => {
-    el.classList.toggle("is-selected", i === dayIdx);
+    el.classList.toggle("is-selected", i === foundDayIdx);
   });
   els.wheelHour.querySelectorAll(".wheel-item").forEach((el, i) => {
     el.classList.toggle("is-selected", i === hourIdx);

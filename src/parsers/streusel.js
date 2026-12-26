@@ -118,7 +118,7 @@ function buildStepsFromSections(sections) {
 
       // Avoid tagging a long fermentation paragraph as short active prep
       const finalType =
-        type === "active" && maxDuration >= 120
+        type === "active" && maxDuration >= 60
           ? /kühlschrank|kalt|kühl/i.test(text)
             ? "fridge"
             : "rest"

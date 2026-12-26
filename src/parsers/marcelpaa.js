@@ -96,8 +96,8 @@ export function parseMarcelPaa(snapshot) {
       let minDuration = duration ? duration.min : type === "active" ? 10 : type === "bake" ? 25 : 30;
       let maxDuration = duration ? duration.max : minDuration;
 
-      // Guardrail: short active mixing steps should not accidentally grab a 16h sentence
-      if (type === "active" && maxDuration >= 180) {
+      // Guardrail: short active mixing steps should not accidentally grab a 1h+ fermentation sentence
+      if (type === "active" && maxDuration >= 60) {
         // Re-classify as rest/fridge because it's describing a long proof
         domSteps.push({
           id: `mp-${seq++}`,
