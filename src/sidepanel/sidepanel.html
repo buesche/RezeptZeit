@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RezeptZeit</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-title">RezeptZeit</span>
+        <span class="brand-subtitle" id="source-label">Bereit</span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-scan" class="icon-btn" title="Seite scannen" aria-label="Seite scannen">
+          <span data-icon="refresh" data-icon-size="15"></span>
+        </button>
+        <button id="btn-saved" class="icon-btn" title="Gespeicherte Rezepte" aria-label="Gespeicherte Rezepte">
+          <span data-icon="star" data-icon-size="15"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Permission Banner -->
+    <section id="banner-permission" class="panel empty-state hidden">
+      <h2>Zugriff erlauben</h2>
+      <p id="permission-text">Für diese Website wird einmalig Leserecht benötigt, um das Rezept lokal auszulesen.</p>
+      <div class="btn-row">
+        <button id="btn-grant-origin" class="btn btn-primary">Erlauben &amp; scannen</button>
+        <button id="btn-load-sample" class="btn btn-ghost">Beispiel</button>
+      </div>
+    </section>
+
+    <!-- Empty State -->
+    <section id="banner-empty" class="panel empty-state hidden">
+      <h2>Kein Rezept geladen</h2>
+      <p>Öffne ein Rezept auf marcelpaa.com oder einer anderen Rezeptseite.</p>
+      <div class="btn-row">
+        <button id="btn-empty-sample" class="btn btn-primary">Alltags-Baguette laden</button>
+        <button id="btn-empty-manual" class="btn btn-ghost">Manuell anlegen</button>
+      </div>
+    </section>
+
+    <!-- Main Planner -->
+    <main id="planner-view" class="hidden">
+      <!-- Recipe Title + Controls -->
+      <section class="section">
+        <div class="recipe-head">
+          <div class="recipe-title-wrap">
+            <input id="recipe-title-input" class="recipe-title-input" type="text" aria-label="Rezeptname" />
+            <span id="parser-badge-text" class="meta-source">marcelpaa.com</span>
+          </div>
+          <button id="btn-save-recipe" class="icon-btn btn-save" title="Speichern" aria-label="Speichern">
+            <span data-icon="star" data-icon-size="15"></span>
+          </button>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="Planungsmodus">
+          <button id="mode-backward" class="seg-btn active" role="tab" aria-selected="true">Rückwärts</button>
+          <button id="mode-forward" class="seg-btn" role="tab" aria-selected="false">Vorwärts</button>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="anchor-time" id="anchor-label">Fertig am</label>
+          <input id="anchor-time" type="datetime-local" class="datetime-input" />
+        </div>
+
+        <div class="preset-row" aria-label="Schnellwahl">
+          <button class="text-btn" data-preset="sun9">So 09:00</button>
+          <button class="text-btn" data-preset="tomorrow9">Morgen 09:00</button>
+          <button class="text-btn" data-preset="today18">Heute 18:00</button>
+          <button class="text-btn" data-preset="now">Jetzt starten</button>
+        </div>
+
+        <div class="range-row">
+          <span class="field-label-inline">Gärzeiten</span>
+          <div class="segmented segmented-sm" role="tablist" aria-label="Zeitspanne">
+            <button class="seg-btn" data-range="min">Kurz</button>
+            <button class="seg-btn active" data-range="mid">Mittel</button>
+            <button class="seg-btn" data-range="max">Max</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Minimal Status Summary -->
+      <section id="status-card" class="section status-section status-ok" aria-live="polite">
+        <div class="status-line">
+          <span id="status-dot" class="status-dot"></span>
+          <span id="status-headline" class="status-headline">Passt</span>
+        </div>
+        <p id="status-detail" class="status-detail">–</p>
+
+        <div id="flex-window" class="flex-window hidden">
+          <button id="btn-start-max" class="flex-option" type="button">
+            <span class="flex-option-label">Frühestens (Max)</span>
+            <strong id="flex-start-max">–</strong>
+          </button>
+          <button id="btn-start-min" class="flex-option" type="button">
+            <span class="flex-option-label">Spätestens (Min)</span>
+            <strong id="flex-start-min">–</strong>
+          </button>
+        </div>
+
+        <div id="status-actions" class="status-actions hidden">
+          <button id="btn-fit-earliest" class="btn btn-secondary btn-xs">Jetzt starten</button>
+          <button id="btn-try-min" class="btn btn-ghost btn-xs hidden">Kürzeste Zeiten</button>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat">
+            <span class="stat-label">Gesamt</span>
+            <strong id="stat-total">–</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Aktiv</span>
+            <strong id="stat-active">–</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Ruhe</span>
+            <strong id="stat-passive">–</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Aktionen</span>
+            <strong id="stat-count">–</strong>
+          </div>
+        </div>
+
+        <p id="night-warning" class="night-warning hidden">
+          <span data-icon="moon" data-icon-size="12"></span>
+          <span id="night-warning-text"></span>
+        </p>
+      </section>
+
+      <!-- Slim Overview Bar -->
+      <section class="section">
+        <div class="overview-wrap">
+          <div id="overview-days" class="overview-days" aria-hidden="true"></div>
+          <div class="overview-track-wrap">
+            <div id="overview-track" class="overview-track" aria-hidden="true"></div>
+            <div id="overview-now-pin" class="overview-now-pin hidden" title="Jetzt"></div>
+          </div>
+        </div>
+        <div class="overview-axis">
+          <span id="axis-start">–</span>
+          <div class="legend">
+            <span><i class="dot dot-active"></i>Aktiv</span>
+            <span><i class="dot dot-rest"></i>Ruhe</span>
+            <span><i class="dot dot-fridge"></i>Kühl</span>
+            <span><i class="dot dot-bake"></i>Backen</span>
+            <span><i class="dot dot-night"></i>Nacht</span>
+          </div>
+          <span id="axis-end">–</span>
+        </div>
+      </section>
+
+      <!-- Timeline Controls -->
+      <div class="timeline-toolbar">
+        <label class="toggle-check">
+          <input id="filter-active-only" type="checkbox" />
+          <span>Nur aktive Schritte</span>
+        </label>
+        <button id="btn-add-step" class="text-btn text-btn-icon">
+          <span data-icon="plus" data-icon-size="13"></span>
+          <span>Schritt</span>
+        </button>
+      </div>
+
+      <!-- Clean Vertical Timeline -->
+      <section id="timeline-list" class="timeline-list" aria-label="Zeitplan"></section>
+
+      <!-- Actions Footer -->
+      <footer class="export-bar">
+        <button id="btn-notify" class="btn btn-secondary btn-sm">
+          <span data-icon="bell" data-icon-size="14"></span>
+          <span>Erinnern</span>
+        </button>
+        <button id="btn-ics" class="btn btn-secondary btn-sm">
+          <span data-icon="calendar" data-icon-size="14"></span>
+          <span>.ics Export</span>
+        </button>
+        <button id="btn-copy" class="btn btn-ghost btn-sm">
+          <span data-icon="copy" data-icon-size="14"></span>
+          <span>Kopieren</span>
+        </button>
+      </footer>
+    </main>
+
+    <!-- Saved Recipes View -->
+    <section id="saved-view" class="hidden">
+      <div class="drawer-head">
+        <h2>Gespeichert</h2>
+        <button id="btn-close-saved" class="text-btn">Zurück</button>
+      </div>
+      <div id="saved-list" class="saved-list"></div>
+    </section>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

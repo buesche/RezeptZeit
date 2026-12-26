@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "RezeptZeit – Back- & Rezept-Zeitplaner",
+  "version": "1.0.0",
+  "description": "Rechnet Brot- und Backrezepte von deiner Wunsch-Fertigzeit zurück und zeigt dir visuell, wann du aktiv werden musst.",
+  "permissions": [
+    "sidePanel",
+    "tabs",
+    "scripting",
+    "storage",
+    "alarms",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://*.marcelpaa.com/*",
+    "https://*.streusel.ch/*",
+    "https://*.brooot.de/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "action": {
+    "default_title": "RezeptZeit öffnen",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "side_panel": {
+    "default_path": "src/sidepanel/sidepanel.html"
+  },
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.marcelpaa.com/*",
+        "https://*.streusel.ch/*",
+        "https://*.brooot.de/*"
+      ],
+      "js": [
+        "src/content/content-script.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

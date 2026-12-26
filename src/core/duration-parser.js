@@ -1,0 +1,234 @@
+/**
+ * German & English duration / range parser tailored for baking & bread recipes.
+ * Understands expressions like:
+ * - "12-16 Stunden", "12 bis 16 Std.", "40–50 Minuten", "1,5 - 2 h"
+ * - "ca. 30 Min.", "2 Std.", "1 Std. 30 Min.", "über Nacht"
+ * - ISO 8601 durations from JSON-LD (e.g. "PT1H30M", "P1DT2H")
+ * - Fold / stretch patterns like "3-mal im Abstand von 30 Minuten dehnen und falten"
+ */
+
+/**
+ * Convert a numeric string with optional German comma to float.
+ * @param {string} raw
+ * @returns {number}
+ */
+function parseNumber(raw) {
+  return parseFloat(String(raw).replace(",", "."));
+}
+
+/**
+ * Convert a unit string to minutes multiplier.
+ * @param {string} unit
+ * @returns {number}
+ */
+function unitToMinutes(unit) {
+  const u = unit.toLowerCase().replace(/\.$/, "");
+  if (["tag", "tage", "tagen", "day", "days", "d"].includes(u)) return 1440;
+  if (["stunde", "stunden", "std", "h", "hr", "hrs", "hour", "hours"].includes(u)) return 60;
+  if (["minute", "minuten", "min", "m", "mins"].includes(u)) return 1;
+  return 1;
+}
+
+/**
+ * Parse an ISO 8601 duration string (e.g. "PT1H30M", "PT45M", "P1D") to minutes.
+ * @param {string} iso
+ * @returns {number|null}
+ */
+export function parseIsoDuration(iso) {
+  if (!iso || typeof iso !== "string") return null;
+  const m = iso.trim().match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i);
+  if (!m) return null;
+  const days = Number(m[1] || 0);
+  const hours = Number(m[2] || 0);
+  const mins = Number(m[3] || 0);
+  const secs = Number(m[4] || 0);
+  const total = days * 1440 + hours * 60 + mins + Math.round(secs / 60);
+  return total > 0 ? total : null;
+}
+
+/**
+ * Parse all duration mentions in a text snippet and return minute ranges.
+ * @param {string} text
+ * @returns {Array<{ min: number, max: number, raw: string, index: number }>}
+ */
+export function extractDurations(text) {
+  if (!text || typeof text !== "string") return [];
+  const results = [];
+  const consumed = [];
+
+  const isConsumed = (start, end) =>
+    consumed.some(([cs, ce]) => start < ce && end > cs);
+
+  // 1. Combined hours + minutes, e.g. "1 Std. 30 Min." or "2 Stunden und 15 Minuten"
+  const comboRe =
+    /(\d+(?:[.,]\d+)?)\s*(Stunden?|Std\.?|hours?|hrs?|h)\s*(?:und\s*)?(\d+(?:[.,]\d+)?)\s*(Minuten?|Min\.?|mins?|m)\b/gi;
+  let match;
+  while ((match = comboRe.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const total = Math.round(parseNumber(match[1]) * 60 + parseNumber(match[3]));
+    if (total > 0) {
+      results.push({ min: total, max: total, raw: match[0], index: start });
+      consumed.push([start, end]);
+    }
+  }
+
+  // 2. Ranges, e.g. "12-16 Stunden", "12 bis 16 Std.", "40–50 Min.", "1,5-2 h"
+  const rangeRe =
+    /(\d+(?:[.,]\d+)?)\s*(?:-|–|—|bis|to)\s*(\d+(?:[.,]\d+)?)\s*(Tagen?|Tage|Tag|days?|Stunden?|Std\.?|hours?|hrs?|h|Minuten?|Min\.?|mins?)\b/gi;
+  while ((match = rangeRe.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    if (isConsumed(start, end)) continue;
+    const mult = unitToMinutes(match[3]);
+    const a = Math.round(parseNumber(match[1]) * mult);
+    const b = Math.round(parseNumber(match[2]) * mult);
+    const min = Math.min(a, b);
+    const max = Math.max(a, b);
+    if (max > 0) {
+      results.push({ min, max, raw: match[0], index: start });
+      consumed.push([start, end]);
+    }
+  }
+
+  // 3. Single durations, e.g. "ca. 30 Min.", "2 Std.", "1,5 Stunden"
+  const singleRe =
+    /(\d+(?:[.,]\d+)?)\s*(Tagen?|Tage|Tag|days?|Stunden?|Std\.?|hours?|hrs?|h|Minuten?|Min\.?|mins?)\b/gi;
+  while ((match = singleRe.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    if (isConsumed(start, end)) continue;
+    const mult = unitToMinutes(match[2]);
+    const mins = Math.round(parseNumber(match[1]) * mult);
+    if (mins > 0) {
+      results.push({ min: mins, max: mins, raw: match[0], index: start });
+      consumed.push([start, end]);
+    }
+  }
+
+  // 4. "über Nacht" / "overnight" if no long duration already found nearby
+  const hasLong = results.some((r) => r.max >= 360);
+  if (!hasLong) {
+    const overnightRe = /(?:^|[^\p{L}])(über\s+nacht|overnight)(?=$|[^\p{L}])/giu;
+    while ((match = overnightRe.exec(text)) !== null) {
+      results.push({ min: 600, max: 720, raw: match[1], index: match.index });
+    }
+  }
+
+  results.sort((a, b) => a.index - b.index);
+  return results;
+}
+
+/**
+ * Pick the most representative duration for a recipe instruction step.
+ * @param {string} text
+ * @returns {{ min: number, max: number, raw: string }|null}
+ */
+export function extractPrimaryDuration(text) {
+  const all = extractDurations(text);
+  if (all.length === 0) return null;
+  // Prefer the longest duration in the step if multiple appear
+  return all.reduce((best, cur) => (cur.max > best.max ? cur : best), all[0]);
+}
+
+/**
+ * Detect baking step category from German/English instruction text.
+ * Categories: 'active' | 'rest' | 'fridge' | 'bake'
+ * @param {string} text
+ * @returns {'active'|'rest'|'fridge'|'bake'}
+ */
+export function classifyStepType(text) {
+  const t = (text || "").toLowerCase();
+
+  // Bake (includes Swiss "einschiessen")
+  if (/\b(backen|einschießen|einschiessen|anbacken|ausbacken|fertigbacken|ofenhitze|bake|baking|roast)\b/.test(t)) {
+    return "bake";
+  }
+
+  // Cold proof / fridge
+  if (/(kühlschrank|kühl\s+stell|kalt\s+stell|kalte\s+führung|übernachtgare|refrigerat|fridge|cold\s+proof)/i.test(t)) {
+    return "fridge";
+  }
+
+  // Rest / Fermentation (passive)
+  const hasRestVerb = /\b(ruhen|gehen|aufgehen|gare|stockgare|stückgare|ferment|teigruhe|standzeit|stehen\s+lassen|akklimatisier|entspannen|quellen|ziehen\s+lassen|abkühlen|auskühlen|rest|rise|proof|cool)\b/.test(t);
+  const hasActiveVerb = /\b(mischen|vermischen|kneten|verkneten|dehnen|falten|formen|vorformen|wirken|rundwirken|langwirken|teilen|abstechen|einschneiden|abwiegen|schneiden|vorbereiten|mix|knead|fold|shape|score)\b/.test(t);
+
+  if (hasRestVerb && !hasActiveVerb) return "rest";
+  if (hasActiveVerb && !hasRestVerb) return "active";
+
+  // Both present: check whether the step mentions a long duration (>= 25 min -> likely rest)
+  const primary = extractPrimaryDuration(t);
+  if (hasRestVerb && primary && primary.max >= 25) return "rest";
+
+  return hasActiveVerb ? "active" : hasRestVerb ? "rest" : "active";
+}
+
+/**
+ * Try to detect a "stretch & fold" repeating pattern inside a single text block.
+ * Example: "3-mal im Abstand von 30 Minuten dehnen und falten"
+ * @param {string} text
+ * @returns {Array<{ title: string, type: string, minDuration: number, maxDuration: number, note: string }>|null}
+ */
+export function expandFoldPattern(text) {
+  if (!text) return null;
+  const re =
+    /(\d+)[- ]?(?:mal|x)\s+(?:im\s+abstand\s+von|alle)\s+(?:jeweils\s+)?(?:ca\.?\s*)?(\d+)\s*(minuten?|min\.?)\s+[^.]*?(dehnen\s+und\s+falten|falten|stretch\s+and\s+fold)/i;
+  const m = text.match(re);
+  if (!m) return null;
+  const count = Math.min(Math.max(parseInt(m[1], 10), 1), 8);
+  const interval = Math.max(parseInt(m[2], 10), 5);
+  const action = /stretch/i.test(m[3]) ? "Dehnen & Falten" : "Dehnen & Falten";
+
+  const steps = [];
+  for (let i = 1; i <= count; i++) {
+    steps.push({
+      title: `Ruhezeit vor ${i}. Falten`,
+      type: "rest",
+      minDuration: interval,
+      maxDuration: interval,
+      note: "Teig abgedeckt bei Raumtemperatur ruhen lassen."
+    });
+    steps.push({
+      title: `${action} (${i}/${count})`,
+      type: "active",
+      minDuration: 3,
+      maxDuration: 5,
+      note: "Mit leicht befeuchteten Händen rundherum dehnen und zur Mitte falten."
+    });
+  }
+  return steps;
+}
+
+/**
+ * Format minutes cleanly in German (e.g. 90 -> "1 Std. 30 Min.", 1440 -> "24 Std.").
+ * @param {number} minutes
+ * @returns {string}
+ */
+export function formatDuration(minutes) {
+  const m = Math.max(0, Math.round(minutes));
+  if (m < 60) return `${m} Min.`;
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  if (rem === 0) return `${h} Std.`;
+  return `${h} Std. ${rem} Min.`;
+}
+
+/**
+ * Format a duration range cleanly (e.g. 720..960 -> "12–16 Std.").
+ * @param {number} minMinutes
+ * @param {number} maxMinutes
+ * @returns {string}
+ */
+export function formatDurationRange(minMinutes, maxMinutes) {
+  const a = Math.max(0, Math.round(minMinutes));
+  const b = Math.max(a, Math.round(maxMinutes));
+  if (a === b) return formatDuration(a);
+  if (a >= 60 && b >= 60 && a % 60 === 0 && b % 60 === 0) {
+    return `${a / 60}–${b / 60} Std.`;
+  }
+  if (a < 60 && b < 60) {
+    return `${a}–${b} Min.`;
+  }
+  return `${formatDuration(a)} – ${formatDuration(b)}`;
+}

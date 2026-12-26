@@ -1,0 +1,10 @@
+# Build & generated artifacts
+dist/
+scripts/_tmp_assets/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
