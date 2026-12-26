@@ -69,6 +69,9 @@ German
 | `https://*.marcelpaa.com/*` | host_permissions | Enables automatic recipe timeline extraction on Marcel Paa recipe pages without an extra permission prompt. |
 | `https://*.streusel.ch/*` | host_permissions | Enables automatic recipe timeline extraction on Streusel.ch recipe pages without an extra permission prompt. |
 | `https://*.brooot.de/*` | host_permissions | Enables automatic recipe timeline extraction on brooot.de recipe pages without an extra permission prompt. |
+| `https://*.ploetzblog.de/*` | host_permissions | Enables automatic recipe timeline extraction on Plötzblog recipe pages without an extra permission prompt. |
+| `https://*.homebaking.at/*` | host_permissions | Enables automatic recipe timeline extraction on Homebaking.at recipe pages without an extra permission prompt. |
+| `https://*.theperfectloaf.com/*` | host_permissions | Enables automatic recipe timeline extraction on The Perfect Loaf recipe pages without an extra permission prompt. |
 | `https://*/*`, `http://*/*` | optional_host_permissions | Allows users to opt in per website to parse recipes on other cooking and baking sites; never requested or used without explicit user click. |
 
 ## Privacy & Data Use
@@ -115,6 +118,7 @@ https://github.com/buesche/RezeptZeit
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 1.1.0 | 2026-12-26 | Added built-in support & dedicated parsers for ploetzblog.de, homebaking.at, and theperfectloaf.com; includes 150-recipe live audit fixes (H:MM durations, fridge/rest vs bake priority, 25m default fix, storage filtering). | Ready to submit |
 | 1.0.0 | 2026-12-26 | Initial submission with marcelpaa.com, streusel.ch & brooot.de parsers, universal JSON-LD/DOM fallback, in-page Shadow-DOM button, scrollable Zeit-Rad, process-guided minimalist light UI, day/night & 00:00 dividers, 12–24h dual start window, per-step range choice, .ics export, local reminders, and 60-recipe audit fixes (26/30 marcelpaa, 28/30 streusel clean; 13/13 tests passing). | Submitted / In Review |
 
 ## Review Notes

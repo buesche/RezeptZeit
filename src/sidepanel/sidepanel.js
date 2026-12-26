@@ -748,7 +748,7 @@ async function scanActiveTab() {
 
     const parsedUrl = new URL(tab.url);
     const originPattern = `${parsedUrl.origin}/*`;
-    const isBuiltInSite = /(^|\.)(marcelpaa\.com|streusel\.ch|brooot\.de)$/i.test(parsedUrl.hostname);
+    const isBuiltInSite = /(^|\.)(marcelpaa\.com|streusel\.ch|brooot\.de|ploetzblog\.de|homebaking\.at|theperfectloaf\.com)$/i.test(parsedUrl.hostname);
 
     const hasPerm = isBuiltInSite || (await chrome.permissions.contains({ origins: [originPattern] }));
     if (!hasPerm) {

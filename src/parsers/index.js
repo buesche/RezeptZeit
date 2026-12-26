@@ -8,6 +8,9 @@
 import { parseMarcelPaa } from "./marcelpaa.js";
 import { parseStreusel } from "./streusel.js";
 import { parseBrooot } from "./brooot.js";
+import { parsePloetzblog } from "./ploetzblog.js";
+import { parseHomebaking } from "./homebaking.js";
+import { parseThePerfectLoaf } from "./theperfectloaf.js";
 import { parseJsonLd } from "./jsonld.js";
 import { parseGenericDom } from "./generic-dom.js";
 
@@ -27,6 +30,15 @@ export function parseRecipeSnapshot(snapshot) {
 
   const br = parseBrooot(snapshot);
   if (br && br.steps.length > 0) return br;
+
+  const pb = parsePloetzblog(snapshot);
+  if (pb && pb.steps.length > 0) return pb;
+
+  const hb = parseHomebaking(snapshot);
+  if (hb && hb.steps.length > 0) return hb;
+
+  const tpl = parseThePerfectLoaf(snapshot);
+  if (tpl && tpl.steps.length > 0) return tpl;
 
   const jsonld = parseJsonLd(snapshot.jsonLd || [], snapshot.url || "");
   if (jsonld && jsonld.steps.length > 0) return jsonld;

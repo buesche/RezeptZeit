@@ -93,7 +93,7 @@
     const headings = Array.from(document.querySelectorAll("article h2, article h3, main h2, main h3"))
       .map((el) => el.textContent || "")
       .join(" ");
-    return /zubereitung|teigherstellung|stockgare|stückgare|vorteig|hauptteig|backen/i.test(headings);
+    return /zubereitung|teigherstellung|stockgare|stückgare|kaltgare|teigreife|vorteig|hauptteig|backen|bulk\s+fermentation|levain|cold\s+proof|instructions|method/i.test(headings);
   }
 
   /**

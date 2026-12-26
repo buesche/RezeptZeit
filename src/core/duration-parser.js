@@ -25,7 +25,7 @@ function unitToMinutes(unit) {
   const u = unit.toLowerCase().replace(/\.$/, "");
   if (["tag", "tage", "tagen", "day", "days", "d"].includes(u)) return 1440;
   if (["stunde", "stunden", "std", "h", "hr", "hrs", "hour", "hours"].includes(u)) return 60;
-  if (["minute", "minuten", "min", "m", "mins"].includes(u)) return 1;
+  if (["minute", "minutes", "minuten", "min", "m", "mins"].includes(u)) return 1;
   return 1;
 }
 
@@ -104,9 +104,9 @@ export function extractDurations(text) {
     }
   }
 
-  // 1. Combined hours + minutes, e.g. "1 Std. 30 Min." or "2 Stunden und 15 Minuten"
+  // 1. Combined hours + minutes, e.g. "1 Std. 30 Min." or "2 hours and 15 minutes"
   const comboRe =
-    /(\d+(?:[.,]\d+)?)\s*(Stunden?|Std\.?|hours?|hrs?|h)\s*(?:und\s*)?(\d+(?:[.,]\d+)?)\s*(Minuten?|Min\.?|mins?|m)\b/gi;
+    /(\d+(?:[.,]\d+)?)\s*(Stunden?|Std\.?|hours?|hrs?|h)\s*(?:und\s*|and\s*)?(\d+(?:[.,]\d+)?)\s*(Minuten?|minutes?|Min\.?|mins?|m)\b/gi;
   while ((match = comboRe.exec(text)) !== null) {
     const start = match.index;
     const end = start + match[0].length;
@@ -118,9 +118,9 @@ export function extractDurations(text) {
     }
   }
 
-  // 2. Ranges, e.g. "12-16 Stunden", "12 bis 16 Std.", "40–50 Min.", "1,5-2 h"
+  // 2. Ranges, e.g. "12-16 Stunden", "12 bis 16 Std.", "40–50 Min.", "1,5-2 h", "20-25 minutes"
   const rangeRe =
-    /(\d+(?:[.,]\d+)?)\s*(?:-|–|—|bis|to)\s*(\d+(?:[.,]\d+)?)\s*(Tagen?|Tage|Tag|days?|Stunden?|Std\.?|hours?|hrs?|h|Minuten?|Min\.?|mins?)\b/gi;
+    /(\d+(?:[.,]\d+)?)\s*(?:-|–|—|bis|to)\s*(\d+(?:[.,]\d+)?)\s*(Tagen?|Tage|Tag|days?|Stunden?|Std\.?|hours?|hrs?|h|Minuten?|minutes?|Min\.?|mins?)\b/gi;
   while ((match = rangeRe.exec(text)) !== null) {
     const start = match.index;
     const end = start + match[0].length;
@@ -136,9 +136,9 @@ export function extractDurations(text) {
     }
   }
 
-  // 3. Single durations, e.g. "ca. 30 Min.", "2 Std.", "1,5 Stunden"
+  // 3. Single durations, e.g. "ca. 30 Min.", "2 Std.", "1,5 Stunden", "25 minutes"
   const singleRe =
-    /(\d+(?:[.,]\d+)?)\s*(Tagen?|Tage|Tag|days?|Stunden?|Std\.?|hours?|hrs?|h|Minuten?|Min\.?|mins?)\b/gi;
+    /(\d+(?:[.,]\d+)?)\s*(Tagen?|Tage|Tag|days?|Stunden?|Std\.?|hours?|hrs?|h|Minuten?|minutes?|Min\.?|mins?)\b/gi;
   while ((match = singleRe.exec(text)) !== null) {
     const start = match.index;
     const end = start + match[0].length;

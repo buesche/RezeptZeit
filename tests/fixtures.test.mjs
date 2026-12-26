@@ -107,3 +107,69 @@ test("fixture: brooot.de sourdough loaf tracks 12-24h fridge and keeps active lo
   assert.ok(tl.passiveMinutes >= 1440, `Expected passiveMinutes >= 1440, got ${tl.passiveMinutes}`);
   assert.ok(tl.maxStartTime.getTime() < tl.minStartTime.getTime());
 });
+
+test("fixture: ploetzblog.de sourdough loaf parses cleanly with realistic active time", () => {
+  const snapshot = {
+    url: "https://www.ploetzblog.de/rezepte/alm-bauernbrot/",
+    title: "Alm-Bauernbrot - Plötzblog",
+    jsonLd: [],
+    sections: [
+      { heading: "Sauerteig", items: ["Anstellgut mit Roggenmehl und Wasser vermischen und 12 Stunden reifen lassen."] },
+      { heading: "Hauptteig", items: ["Alle Zutaten 10 Minuten kneten."] },
+      { heading: "Stockgare", items: ["2 Stunden bei Raumtemperatur ruhen lassen, dabei 3-mal im Abstand von 30 Minuten dehnen und falten."] },
+      { heading: "Backen", items: ["Bei 250 Grad 50 Minuten backen."] }
+    ]
+  };
+
+  const parsed = parseRecipeSnapshot(snapshot);
+  assert.ok(parsed);
+  assert.equal(parsed.source, "ploetzblog.de");
+  assert.equal(parsed.title, "Alm-Bauernbrot");
+  const tl = calculateTimeline(parsed.steps, {
+    mode: "backward",
+    anchorTime: new Date("2026-12-27T09:00:00"),
+    now: new Date("2026-12-25T10:00:00")
+  });
+  assert.ok(tl.activeMinutes <= 90, `Expected activeMinutes <= 90, got ${tl.activeMinutes}`);
+  assert.ok(tl.passiveMinutes >= 720);
+});
+
+test("fixture: homebaking.at recognizes Kaltgare as fridge", () => {
+  const snapshot = {
+    url: "https://www.homebaking.at/bauernbrot/",
+    title: "Bauernbrot - Homebaking",
+    jsonLd: [],
+    sections: [
+      { heading: "Sauerteig", items: ["14 Stunden reifen lassen."] },
+      { heading: "Hauptteig", items: ["Alle Zutaten 12 Minuten verkneten."] },
+      { heading: "Kaltgare", items: ["12–18 Stunden im Kühlschrank reifen lassen."] },
+      { heading: "Backen", items: ["Bei 250 Grad 45 Minuten backen."] }
+    ]
+  };
+
+  const parsed = parseRecipeSnapshot(snapshot);
+  assert.ok(parsed);
+  assert.equal(parsed.source, "homebaking.at");
+  assert.ok(parsed.steps.some((s) => s.type === "fridge" && s.minDuration === 720 && s.maxDuration === 1080));
+  assert.ok(parsed.steps.some((s) => s.type === "bake" && s.minDuration === 45));
+});
+
+test("fixture: theperfectloaf.com English sourdough recipe parses bulk, cold proof & bake", () => {
+  const snapshot = {
+    url: "https://www.theperfectloaf.com/beginners-sourdough-bread/",
+    title: "Beginner's Sourdough Bread - The Perfect Loaf",
+    jsonLd: [],
+    sections: [
+      { heading: "Levain", items: ["Mix levain and let rest for 5 hours until bubbly."] },
+      { heading: "Bulk Fermentation", items: ["Bulk ferment for 4 hours at room temperature."] },
+      { heading: "Cold Proof", items: ["Cover and refrigerate overnight for 14-16 hours."] },
+      { heading: "Bake", items: ["Bake covered for 20 minutes, then uncovered for 25 minutes."] }
+    ]
+  };
+
+  const parsed = parseRecipeSnapshot(snapshot);
+  assert.ok(parsed);
+  assert.equal(parsed.source, "theperfectloaf.com");
+  assert.ok(parsed.steps.some((s) => s.type === "fridge" && s.minDuration === 840 && s.maxDuration === 960));
+  assert.ok(parsed.steps.some((s) => s.type === "bake"));
+});

@@ -2,7 +2,7 @@
 
 Eine kostenlose Open-Source **Chrome-Erweiterung** (Manifest V3), die Brot- und Backrezepte von deiner gewünschten **Fertigzeit** (z. B. *Sonntag 09:00*) **rückwärts berechnet** und dir klar und minimalistisch zeigt, **wann du aktiv werden musst** – und ob deine Zeit noch reicht.
 
-Optimiert für **[marcelpaa.com](https://www.marcelpaa.com/)**, **[streusel.ch](https://streusel.ch/)** und **[brooot.de](https://www.brooot.de/)** sowie erweiterbar auf weitere Rezept-Webseiten (via `schema.org/Recipe` JSON-LD & DOM-Erkennung).
+Optimiert für **[marcelpaa.com](https://www.marcelpaa.com/)**, **[streusel.ch](https://streusel.ch/)**, **[brooot.de](https://www.brooot.de/)**, **[ploetzblog.de](https://www.ploetzblog.de/)**, **[homebaking.at](https://www.homebaking.at/)** und **[theperfectloaf.com](https://www.theperfectloaf.com/)** sowie erweiterbar auf weitere Rezept-Webseiten (via `schema.org/Recipe` JSON-LD & DOM-Erkennung).
 
 ![RezeptZeit neben Alltags-Baguette](store-assets/screenshot-1.png)
 
@@ -27,6 +27,9 @@ Optimiert für **[marcelpaa.com](https://www.marcelpaa.com/)**, **[streusel.ch](
 | `marcelpaa.com` | Eingebaut | Erkennt u. a. *Dehnen & Falten*-Intervalle und lange Stockgaren |
 | `streusel.ch` | Eingebaut | Schweizer Rechtschreibung (`anschliessend`, `einschiessen`), trennt Raumtemperatur + Kühlschrank |
 | `brooot.de` | Eingebaut | Sauerteig-/Vorteig-/Autolyse-Phasen, Falten-Bereiche (`2- bis 3-mal`) und `12–24 Std.` kalte Gare |
+| `ploetzblog.de` | Eingebaut | Klassische Sauerteig-, Vorteig-, Poolish-, Biga- & Stock-/Stückgare-Struktur |
+| `homebaking.at` | Eingebaut | Österreichische Back-Terminologie inkl. `Kochstück`, `Teigreife` & `Kaltgare` |
+| `theperfectloaf.com` | Eingebaut | Englische Sauerteig-Rezepte (`Levain`, `Bulk Fermentation`, `Cold Proof`, `Bake`) |
 | Andere Rezeptseiten | Auf Anfrage (Opt-in) | Einmalige Freigabe pro Domain, nutzt `schema.org/Recipe` JSON-LD & DOM-Fallback |
 
 ## Installation (Entwicklermodus)

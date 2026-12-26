@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RezeptZeit – Back- & Rezept-Zeitplaner",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Rechnet Brot- und Backrezepte von deiner Wunsch-Fertigzeit zurück und zeigt dir visuell, wann du aktiv werden musst.",
   "permissions": [
     "sidePanel",
@@ -14,7 +14,10 @@
   "host_permissions": [
     "https://*.marcelpaa.com/*",
     "https://*.streusel.ch/*",
-    "https://*.brooot.de/*"
+    "https://*.brooot.de/*",
+    "https://*.ploetzblog.de/*",
+    "https://*.homebaking.at/*",
+    "https://*.theperfectloaf.com/*"
   ],
   "optional_host_permissions": [
     "https://*/*",
@@ -45,7 +48,10 @@
       "matches": [
         "https://*.marcelpaa.com/*",
         "https://*.streusel.ch/*",
-        "https://*.brooot.de/*"
+        "https://*.brooot.de/*",
+        "https://*.ploetzblog.de/*",
+        "https://*.homebaking.at/*",
+        "https://*.theperfectloaf.com/*"
       ],
       "js": [
         "src/content/content-script.js"

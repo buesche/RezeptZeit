@@ -1,0 +1,120 @@
+/**
+ * Site-specific recipe parser for ploetzblog.de (Lutz Geißler).
+ * Prefers structured JSON-LD Recipe data when present and falls back
+ * to classic Plötzblog sections (Sauerteig, Vorteig, Poolish, Biga,
+ * Quellstück, Brühstück, Autolyse, Hauptteig, Stockgare, Stückgare, Backen).
+ */
+
+import {
+  classifyStepType,
+  expandFoldPattern,
+  extractPrimaryDuration
+} from "../core/duration-parser.js";
+import { parseJsonLd } from "./jsonld.js";
+
+function clean(text) {
+  return String(text || "").replace(/\s+/g, " ").trim();
+}
+
+function summarizeTitle(text, heading = "") {
+  const c = clean(text);
+  const colon = c.indexOf(":");
+  if (colon > 2 && colon <= 44) return c.slice(0, colon).trim();
+  if (heading && heading.length <= 36) return heading;
+  const first = c
+    .split(/(?<!\b(?:Min|Std|ca|z\.B|bzw|Nr|Dr|evtl|ggf|max|min|inkl|usw|u\.a))\.\s+/i)[0]
+    .trim();
+  return first.length <= 52 ? first : first.slice(0, 49).trimEnd() + "…";
+}
+
+function isIgnoredHeading(heading) {
+  return /kommentar|bewertung|zutaten|newsletter|fragen|faq|tipp|ähnliche|zubehör|werbung|buch|bücher|kurs|shop|brotrezept|nährwert|passend/i.test(
+    heading
+  );
+}
+
+function buildStepsFromSections(sections) {
+  const steps = [];
+  let seq = 1;
+
+  for (const sec of sections) {
+    const heading = clean(sec.heading);
+    if (isIgnoredHeading(heading)) continue;
+
+    const items = Array.isArray(sec.items) ? sec.items.map(clean).filter((i) => i.length > 8) : [];
+    for (const text of items) {
+      if (/^(drucken|teilen|rezept\s+bewerten|video|werbung|hinweis:|tipp:)/i.test(text)) continue;
+      if (/^\d+(?:[.,]\d+)?\s*(?:g|kg|ml|dl|l|cl|EL|TL|Prise|Stk\.?|Stück)\b/i.test(text)) continue;
+
+      const folds = expandFoldPattern(text);
+      if (folds && folds.length > 0) {
+        for (const f of folds) steps.push({ id: `pb-${seq++}`, ...f });
+        continue;
+      }
+
+      const dur = extractPrimaryDuration(text);
+      if (
+        !dur &&
+        !/(mischen|vermischen|verrühren|kneten|dehnen|falten|formen|vorformen|wirken|rundwirken|langwirken|teilen|einschneiden|vorheizen|schieben|backen|ruhen|reifen|gehen|aufgehen|kühlschrank)/i.test(
+          text
+        )
+      ) {
+        continue;
+      }
+
+      let type = classifyStepType(`${heading} ${text}`);
+      if (type === "bake" && !dur) type = "active";
+      const defaultDur = type === "active" ? 3 : type === "bake" ? 45 : 30;
+      const minDuration = dur ? dur.min : defaultDur;
+      const maxDuration = dur ? dur.max : defaultDur;
+      if (type === "active" && maxDuration >= 60) {
+        type = /(kühlschrank|kalt|kühl)/i.test(`${heading} ${text}`) ? "fridge" : "rest";
+      }
+
+      steps.push({
+        id: `pb-${seq++}`,
+        title: summarizeTitle(text, items.length === 1 ? heading : ""),
+        type,
+        minDuration,
+        maxDuration,
+        note: text
+      });
+    }
+  }
+
+  return steps;
+}
+
+/**
+ * Parse a page snapshot captured from ploetzblog.de.
+ * @param {object} snapshot
+ * @returns {object|null}
+ */
+export function parsePloetzblog(snapshot) {
+  const url = snapshot?.url || "";
+  if (!/ploetzblog\.de/i.test(url)) return null;
+
+  const jsonLd = parseJsonLd(snapshot.jsonLd || [], url);
+  if (jsonLd && jsonLd.steps.length >= 2) {
+    const rawTitle = clean(jsonLd.title || snapshot.title || "Plötzblog Rezept");
+    return {
+      title: rawTitle.replace(/\s*[-|–]\s*Plötzblog.*$/i, ""),
+      source: "ploetzblog.de",
+      parser: "Plötzblog (JSON-LD)",
+      url,
+      steps: jsonLd.steps.map((s, i) => ({ ...s, id: `pb-${i + 1}` }))
+    };
+  }
+
+  const domSteps = buildStepsFromSections(Array.isArray(snapshot.sections) ? snapshot.sections : []);
+  if (domSteps.length === 0) return null;
+
+  const rawTitle = clean(snapshot.title || "Plötzblog Rezept");
+  return {
+    title: rawTitle.replace(/\s*[-|–]\s*Plötzblog.*$/i, ""),
+    source: "ploetzblog.de",
+    parser: "Plötzblog",
+    url,
+    steps: domSteps
+  };
+}
