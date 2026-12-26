@@ -35,7 +35,7 @@ Open Source & Support
 RezeptZeit ist kostenlos und unter der MIT-Lizenz veröffentlicht. Fehler und Ideen kannst du im GitHub-Repository melden.
 
 **Category** [REQUIRED]
-Productivity
+Workflow & Planung (Produktivität)
 
 **Single Purpose** [REQUIRED]
 Calculates backward and forward baking timelines from online recipes and visualizes when active steps are required.
@@ -96,11 +96,14 @@ https://github.com/buesche/RezeptZeit/blob/main/PRIVACY.md
 
 ## Developer Info
 
+**Item ID**
+`hagaanijioiijcgellmdkaealegjkhjl`
+
 **Publisher Name** [REQUIRED]
-_TODO: Fill in before submission_
+Fabian (`buesche`)
 
 **Contact Email** [REQUIRED]
-_TODO: Fill in before submission_
+Verified in Chrome Web Store Developer Dashboard Settings
 
 **Support URL / Email** [RECOMMENDED]
 https://github.com/buesche/RezeptZeit/issues
@@ -112,7 +115,7 @@ https://github.com/buesche/RezeptZeit
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.0.0 | 2026-12-26 | Initial release with marcelpaa.com parser, universal JSON-LD/DOM fallback, backward/forward timeline, visual overview bar, editable steps, .ics export, and local reminders. | Draft |
+| 1.0.0 | 2026-12-26 | Initial submission with marcelpaa.com, streusel.ch & brooot.de parsers, universal JSON-LD/DOM fallback, in-page Shadow-DOM button, scrollable Zeit-Rad, process-guided minimalist light UI, day/night & 00:00 dividers, 12–24h dual start window, per-step range choice, .ics export, local reminders, and 60-recipe audit fixes (26/30 marcelpaa, 28/30 streusel clean; 13/13 tests passing). | Submitted / In Review |
 
 ## Review Notes
 
